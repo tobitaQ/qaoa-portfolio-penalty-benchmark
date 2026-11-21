@@ -13,6 +13,11 @@ numbered and bulleted lists, fenced code, a numbered reference list, and the
 appendix. Bracketed numeric citations become ``\\cite``; ``[verify: ...]``
 notes are kept as marginal-free bold text so they cannot be missed in a draft.
 
+``--springer`` writes ``system_paper_jsc.tex`` for the Springer Nature class
+instead (The Journal of Supercomputing): author and affiliation macros, the
+abstract and keywords before ``\\maketitle``, the back matter and Declarations,
+DOIs as links, and figure captions without a closing period.
+
 Run:
     python papers/system_paper/md_to_acm.py && (cd papers/system_paper && pdflatex system_paper && pdflatex system_paper)
 """
@@ -47,6 +52,38 @@ PREAMBLE = r"""\documentclass[acmsmall,screen,review]{acmart}
 \acmYear{2026}
 \begin{document}
 """
+
+#: The Springer Nature class (``sn-jnl.cls``, numbered references) for The Journal
+#: of Supercomputing. ``--springer`` selects it; the class and its ``.bst`` files
+#: are the publisher's template, kept beside this file as downloaded.
+PREAMBLE_SN = r"""\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{Z}{>{\RaggedLeft\arraybackslash}X}
+\raggedbottom
+\begin{document}
+"""
+
+#: Which class the converter writes for: "acm" or "sn". Set by main().
+TARGET = "acm"
+
+#: Back-matter headings of the draft and how the Springer class sets them. The
+#: journal wants declarations in a "Declarations" section before the references.
+BACK_SN = {"Supplementary information": r"\bmhead{Supplementary information}",
+           "Acknowledgment": r"\bmhead{Acknowledgements}",
+           "Declarations": r"\section*{Declarations}",
+           "Statements and Declarations": r"\section*{Statements and Declarations}",
+           "Availability": r"\bmhead{Data and code availability}"}
 
 # ACM CCS concepts (https://dl.acm.org/ccs): the paper is a software-engineering-for-quantum-computing
 # systems paper about verification, provenance and cost control of cloud experiments.
@@ -168,7 +205,8 @@ def table(rows: list[str], caption: str, number: int) -> list[str]:
         # columns set at their natural width and the gaps, and give every
         # wrapping column at least the share its longest word needs before the
         # rest is divided by what each wants.
-        cap = 95 - sum(longest[j] for j in range(ncol) if j not in ys) - 2 * ncol
+        # The Springer class has a narrower text block; its tables are set a size smaller.
+        cap = (88 if TARGET == "sn" else 95) - sum(longest[j] for j in range(ncol) if j not in ys) - 2 * ncol
         floor = [word(j) / max(cap, 12) * len(ys) for j in ys]
         w = [v * len(ys) / sum(want) for v in want]
         for _ in range(3):
@@ -205,13 +243,15 @@ def table(rows: list[str], caption: str, number: int) -> list[str]:
     # from a table the sentence beside it is about.
     env = "xltabular" if "Y" in spec else "longtable"
     width = r"{\textwidth}" if env == "xltabular" else ""
-    return [r"\begingroup", r"\small",
+    size = [r"\footnotesize", r"\setlength{\tabcolsep}{3pt}"] if TARGET == "sn" else [r"\small"]
+    return [r"\begingroup", *size,
             # longtable is left-aligned by default in this class; centre it so a
             # table narrower than the text block does not sit off to one side.
             r"\setlength\LTleft{\fill}", r"\setlength\LTright{\fill}",
             rf"\begin{{{env}}}{width}{{{spec}}}",
             rf"\caption{{{prose(caption)}}}\label{{tab:{number}}} \\",
             r"\toprule", header, r"\midrule", r"\endfirsthead",
+            rf"\multicolumn{{{header.count('&') + 1}}}{{l}}{{\footnotesize Table~\ref{{tab:{number}}} (continued)}}\\",
             r"\toprule", header, r"\midrule", r"\endhead",
             r"\endfoot", r"\bottomrule", r"\endlastfoot",
             *rows_tex, rf"\end{{{env}}}", r"\endgroup", ""]
@@ -219,12 +259,23 @@ def table(rows: list[str], caption: str, number: int) -> list[str]:
 
 def convert(md: str) -> str:
     lines = md.split("\n")
-    out: list[str] = [PREAMBLE]
+    sn = TARGET == "sn"
+    out: list[str] = [PREAMBLE_SN if sn else PREAMBLE]
     title = next(l[2:].strip() for l in lines if l.startswith("# "))
-    out.append(rf"\title{{{prose(title)}}}")
+    if sn:
+        # The optional argument is the running head; the class truncates nothing itself.
+        short = "A Verifiable and Cost-Controlled Experiment Platform"
+        out.append(rf"\title[{short}]{{{prose(title)}}}")
+    else:
+        out.append(rf"\title{{{prose(title)}}}")
     author = next((l for l in lines if l.startswith("**Author.**")), "")
     m = re.match(r"\*\*Author\.\*\*\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*(.*?)\.?$", author)
-    if m:
+    if m and sn:
+        first, last = m.group(1).strip().rsplit(" ", 1)
+        out.append(rf"\author*[1]{{\fnm{{{first}}} \sur{{{last}}}}}\email{{tobita-hiroaki@aiit.ac.jp}}")
+        out.append(rf"\affil*[1]{{\orgname{{{prose(m.group(2).strip())}}}, "
+                   rf"\orgaddress{{\city{{{m.group(3).strip()}}}, \country{{{m.group(4).strip()}}}}}}}")
+    elif m:
         out.append(rf"\author{{{m.group(1).strip()}}}")
         out.append(rf"\affiliation{{\institution{{{prose(m.group(2).strip())}}}"
                    rf"\city{{{m.group(3).strip()}}}\country{{{m.group(4).strip()}}}}}")
@@ -274,6 +325,9 @@ def convert(md: str) -> str:
                         and not lines[i + 1].startswith("#") and not lines[i + 1].startswith("---"):
                     i += 1
                     text += " " + lines[i].strip()
+                if sn:
+                    # The journal asks for DOIs as full links.
+                    text = re.sub(r"\bdoi:\s*(10\.\S+?)([.,;]?)(?=\s|$)", r"https://doi.org/\1\2", text)
                 refs.append((m.group(1), text))
             elif s.startswith("## ") or s == "---":
                 state = "body"
@@ -303,6 +357,12 @@ def convert(md: str) -> str:
         if s.startswith("## "):
             close_list()
             t = re.sub(r"^\d+\.\s*", "", s[3:])
+            if sn and t in BACK_SN:
+                if r"\backmatter" not in body:
+                    body.append(r"\backmatter")
+                body.append(BACK_SN[t])
+                i += 1
+                continue
             body.append(rf"\section{{{prose(t)}}}")
             i += 1
             continue
@@ -322,7 +382,14 @@ def convert(md: str) -> str:
                 block.append(lines[i])
                 i += 1
             i += 1
-            body += [r"\begin{small}\begin{verbatim}"] + block + [r"\end{verbatim}\end{small}"]
+            # The Springer text block holds about 73 monospaced characters at \small;
+            # the supplement's command listing runs to 100, so it is set smaller there.
+            # (The class's \scriptsize is no smaller than its \small, hence the explicit size.)
+            if TARGET == "sn":
+                body += [r"\begingroup\fontsize{6.5pt}{8pt}\selectfont", r"\begin{verbatim}"] + block \
+                    + [r"\end{verbatim}", r"\endgroup"]
+            else:
+                body += [r"\begin{small}\begin{verbatim}"] + block + [r"\end{verbatim}\end{small}"]
             continue
         m = re.match(r"^!\[(.*)\]\((.*)\)\s*$", s)
         if m:
@@ -330,8 +397,20 @@ def convert(md: str) -> str:
             cap, path = m.group(1), m.group(2)
             fm = re.match(r"^Fig\.\s*(\d+)\.\s*(.*)$", cap)
             num, text = (fm.group(1), fm.group(2)) if fm else ("", cap)
+            # acmart 2.x requires an accessibility description per image; the
+            # caption's first sentence says what the figure shows.
+            description = prose(re.split(r"(?<=[.])\s", text, 1)[0])
+            if sn:
+                # Springer: the class sets "Fig. N", and a caption ends without punctuation.
+                body += [r"\begin{figure}[t]", r"\centering",
+                         rf"\includegraphics[width=\textwidth]{{{path}}}",
+                         rf"\caption{{{prose(text.rstrip().rstrip('.'))}}}"] \
+                    + ([rf"\label{{fig:{num}}}"] if num else []) + [r"\end{figure}", ""]
+                i += 1
+                continue
             body += [r"\begin{figure}[t]", r"\centering",
                      rf"\includegraphics[width=\textwidth]{{{path}}}",
+                     rf"\Description{{{description}}}",
                      rf"\caption{{{prose(text)}}}"] + ([rf"\label{{fig:{num}}}"] if num else []) + [r"\end{figure}", ""]
             i += 1
             continue
@@ -398,11 +477,15 @@ def convert(md: str) -> str:
         body.append("")
         i += 1
 
-    out.append(r"\begin{abstract}")
-    out.append(prose(" ".join(abstract)))
-    out.append(r"\end{abstract}")
-    out.append(CCS)
-    out.append(rf"\keywords{{{prose(keywords)}}}")
+    if sn:
+        out.append(rf"\abstract{{{prose(' '.join(abstract))}}}")
+        out.append(rf"\keywords{{{prose(', '.join(k.strip() for k in keywords.split(';')))}}}")
+    else:
+        out.append(r"\begin{abstract}")
+        out.append(prose(" ".join(abstract)))
+        out.append(r"\end{abstract}")
+        out.append(CCS)
+        out.append(rf"\keywords{{{prose(keywords)}}}")
     out.append(r"\maketitle")
     out += body
     out.append(r"\begin{thebibliography}{99}")
@@ -411,6 +494,79 @@ def convert(md: str) -> str:
     out.append(r"\end{thebibliography}")
     out.append(r"\end{document}")
     return "\n".join(out) + "\n"
+
+
+#: The lists in the Springer basic form, one section per document.
+SPRINGER_REFS = HERE / "references_springer.md"
+
+_IDENT = re.compile(r"doi:\s*10\.\S+?(?=[.,;]?(?:\s|$))|arXiv:\d{4}\.\d{5}(?:v\d+)?"
+                    r"|https?://[^\s)\]]*[^\s)\].,;]")
+
+
+def _entries(section: str) -> dict[str, str]:
+    """number → entry text, continuation lines joined."""
+    found = re.findall(r"(?ms)^\[(\d+)\] (.*?)(?=^\[\d+\] |^## |\Z)", section)
+    return {n: " ".join(t.split()) for n, t in found}
+
+
+def springer_references(md: str, supplement: bool = False) -> str:
+    """The draft with its reference list set in the Springer basic form.
+
+    The restyled list is a second copy of the same facts, and a second copy
+    drifts: an entry corrected in the draft would keep its old DOI in the
+    submission. So the swap is refused unless every entry has, under the same
+    number, the first author's surname and exactly the identifiers (DOIs, arXiv
+    identifiers, addresses) of the draft's entry.
+    """
+    head, rest = md.split("## References", 1)
+    tail = ("\n## " + rest.split("\n## ", 1)[1]) if "\n## " in rest else ""
+    ours = _entries(rest.split("\n## ", 1)[0])
+    name = "Supplement" if supplement else "Main"
+    styled_text = SPRINGER_REFS.read_text(encoding="utf-8").split(f"## {name}\n", 1)[1].split("\n## ", 1)[0]
+    styled = _entries(styled_text)
+    bad = []
+    if list(ours) != list(styled):
+        bad.append(f"the draft numbers {len(ours)} entries and {SPRINGER_REFS.name} {len(styled)}")
+    for n in ours.keys() & styled.keys():
+        a, b = (sorted(re.sub(r"doi:\s*", "doi:", x) for x in _IDENT.findall(t)) for t in (ours[n], styled[n]))
+        if a != b:
+            bad.append(f"[{n}] identifiers differ: {sorted(set(a) ^ set(b))}")
+        # "H. Tobita, ..." or "Amazon Web Services, ..." against "Tobita H ..." or "Amazon Web Services (2026)".
+        first = re.split(r",| and | et al", ours[n], 1)[0]
+        surname = re.sub(r"^(?:[A-Z]\.(?:-[A-Z]\.)?\s*)+", "", first).strip()
+        if not styled[n].startswith(surname):
+            bad.append(f"[{n}] does not open with {surname!r}")
+    if bad:
+        raise ValueError("; ".join(bad))
+    return head + "## References\n\n" + styled_text.strip() + "\n" + tail
+
+
+_CITE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)((?:,\s*[^\]\d][^\]]*)?)\]")
+
+
+def renumber_citations(md: str) -> str:
+    """A text that cites by the full-length draft's numbers, numbered by first appearance.
+
+    The 25-page version and its supplement are cut from the full-length draft and cite a subset of
+    its list. They keep that draft's numbers in the source, so that a sentence moved between the
+    two documents needs no edit, and carry no list of their own: the numbers are reassigned here in
+    order of first citation and the list is written from ``references_springer.md``, the one place
+    the Springer form of each entry lives.
+    """
+    body = md.split("\n## References", 1)[0].rstrip("\n")
+    styled = _entries(SPRINGER_REFS.read_text(encoding="utf-8").split("## Main\n", 1)[1].split("\n## ", 1)[0])
+    order: dict[str, int] = {}
+    for m in _CITE.finditer(body):
+        for k in re.split(r"\s*,\s*", m.group(1)):
+            if k not in styled:
+                raise ValueError(f"[{k}] is cited and the full-length list has no such entry")
+            order.setdefault(k, len(order) + 1)
+
+    def one(m: re.Match) -> str:
+        keys = ", ".join(str(order[k]) for k in re.split(r"\s*,\s*", m.group(1)))
+        return f"[{keys}{m.group(2)}]"
+    refs = "\n\n".join(f"[{n}] {styled[k]}" for k, n in order.items())
+    return _CITE.sub(one, body) + "\n\n## References\n\n" + refs + "\n"
 
 
 def check_references(md: str, tex: str) -> list[str]:
@@ -445,14 +601,41 @@ SUPPLEMENT_NUMBERING = (r"\renewcommand{\thesection}{S\arabic{section}}"
 
 
 def main(argv: list[str] | None = None) -> int:
+    global TARGET
     args = sys.argv[1:] if argv is None else argv
     supplement = "--supplement" in args
+    # --computing: the 25-page version for Computing (Springer), in the same class as --springer.
+    computing = "--computing" in args
+    TARGET = "sn" if computing or "--springer" in args else "acm"
+    tag = "_jsc" if TARGET == "sn" else ""
     src = HERE / "system_paper_supplement.md" if supplement else SRC
-    out = HERE / "system_paper_supplement.tex" if supplement else OUT
+    out = HERE / (f"system_paper_supplement{tag}.tex" if supplement else f"system_paper{tag}.tex")
+    if computing:
+        stem = "system_paper_computing_supplement" if supplement else "system_paper_computing"
+        src, out = HERE / f"{stem}.md", HERE / f"{stem}.tex"
     md = src.read_text(encoding="utf-8")
+    if computing:
+        try:
+            md = renumber_citations(md)
+        except ValueError as e:
+            print(f"refusing to write: {e}", file=sys.stderr)
+            return 1
+    elif TARGET == "sn":
+        try:
+            md = springer_references(md, supplement)
+        except ValueError as e:
+            print(f"refusing to write: {e}", file=sys.stderr)
+            return 1
     tex = convert(md)
     if supplement:
         tex = tex.replace(r"\begin{document}", r"\begin{document}" + "\n" + SUPPLEMENT_NUMBERING, 1)
+        if TARGET == "sn":
+            # Springer asks each supplementary file to name the article, the journal,
+            # the author, the affiliation and the corresponding e-mail address.
+            head = "{Supplementary Material: "
+            assert tex.count(head) == 1
+            journal = "Computing" if computing else "The Journal of Supercomputing"
+            tex = tex.replace(head, f"{{Online Resource 1 ({journal}). Supplementary material for: ", 1)
     # A character the text font does not carry is dropped by pdflatex with an
     # inputenc error nobody reads, and the sentence loses a word silently: a
     # subset sign went missing from "optimum within tau feasible" for two

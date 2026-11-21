@@ -2,7 +2,30 @@
 
 This package is the reproduction artefact of two papers. Each deposited release is a frozen version
 with its own DOI, and each paper names the version it was evaluated against. The first paper names v1.2, the version
-submitted to IEEE Access; the second reconstructs v1.2 and ships v1.3.
+submitted to IEEE Access; the second reconstructs v1.2 and ships v1.3, to which v1.4 adds its fourth evaluation.
+
+## v1.4 — 2026-11-21 — tag; deposited on acceptance of the system paper
+
+What the system paper's fourth evaluation (E-S4) needs, added to v1.3. That evaluation takes the
+way the record relations are written to the record of a second study, on a service billed per
+token; nothing the earlier evaluations read is changed.
+
+- `experiments/system_paper/es4_second_study.py` and its test: seven relations and a pandera
+  control on that record as committed, on four faulty files the study left, and on 12 injected
+  faults under 20 seeds; `experiments/system_paper/results/paper02_es4_*.csv` are its results.
+- `experiments/a2_app/results/`: the record E-S4 reads. Per arm, the row file (`e2_llm_*.jsonl`:
+  the model's answer, the picks parsed from it, and their score), the profile table
+  (`e2_profiles_300.csv`, `e2_profiles_600.csv`), the one-row summary (`e2_summary_*.csv`), and
+  the call ledger (`model_spend.csv`); and the three faulty files kept from that study
+  (`*.duplicated`, `*.cap1500`, `*.parse284`). The second study itself is reported elsewhere, and
+  its manuscript, its other experiments and its application code are not part of this package.
+- `experiments/a2_app/e2_input_sensitivity.py` and `e2_rescore.py`: the two modules of that study
+  the harness imports, for the profile sampler, the answer parser and the scorer; and
+  `web/data/tickers_ja.json`, the ticker names the first loads.
+- `papers/system_paper/`: the manuscript with Sections 4.4 and 5.4 and Table 13; a 25-page version
+  cut from it (`system_paper_computing.md`), whose supplement `build_computing_supplement.py`
+  assembles from the full-length draft and which `check_condensed.py` binds to that draft; the
+  reference lists in the Springer basic form (`references_springer.md`).
 
 ## v1.3 — 2026-11-10 — tag; deposited on acceptance of the system paper
 

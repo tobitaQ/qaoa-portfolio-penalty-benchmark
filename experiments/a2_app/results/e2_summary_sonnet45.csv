@@ -1,0 +1,2 @@
+model,profiles,feasible,optimal,within_tau,regret_median,regret_q90,rank_median,overlap_median,distinct_picks,risk_share_g_F,risk_share_pick_return,risk_share_pick_vol,cv_r2_g_F,cv_r2_pick_return,cv_r2_pick_vol,distinct_picks_per_risk_level_mean
+sonnet45,300,300,118,168,0.004836790548497488,0.584679630763579,2.0,2.0,6,0.9924687994889849,0.4301334633996892,0.16155141775974668,0.9673248376995212,0.060021639490696034,-0.10335059497112971,2.4

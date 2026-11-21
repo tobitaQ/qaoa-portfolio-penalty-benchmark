@@ -50,12 +50,12 @@ second.**
 Upstream commit `19eaad6` of `aws-samples/cost-control-for-amazon-braket`, deployed 2026-09-17 in
 `us-east-1` only with a $0.30 monthly and $3 all-time limit and the denial targeted at the project's
 IAM user, then destroyed. Three changes, kept as a patch in the repository (`cdk/cost_control_patch/`):
-Lambda images built for x86_64 rather than arm64 (the build host has no arm64 emulation);
+Lambda images built for x86_64 instead of arm64 (the build host has no arm64 emulation);
 `NUMBA_CACHE_DIR=/tmp/numba` on the task-logger function, without which the function fails on import;
 and, for the repetitions only, the monthly alarm's evaluation window shortened from 24 h to 5 min so
 that a cleared running cost lets the alarm return to OK between runs (`datapoints_to_alarm` stays 1,
-so the latency to ALARM is unchanged). Between runs the denial was detached by hand — the sample
-detaches only on a transition to OK — and the running-cost table emptied.
+so the latency to ALARM is unchanged). Between runs the denial was detached by hand—the sample
+detaches only on a transition to OK—and the running-cost table emptied.
 The stacks create an EventBridge bus and two rules, five Lambda functions, two DynamoDB tables, seven
 CloudWatch alarms, a dashboard, an SNS topic and one managed policy (`Deny braket:CreateQuantumTask`).
 Destroying them requires detaching that policy from the controlled identities first and deleting the
@@ -81,7 +81,7 @@ reader repeats them.
 ```
 # ~12 min, CPU
 python -m experiments.system_paper.es1_fault_injection
-# ~25 min: the same thirteen checks on the five committed clean records
+# ~25 min: the same 13 checks on the five committed clean records
 python -m experiments.system_paper.es1_fault_injection --clean-records
 # ~2.5 h: column coverage (133 columns) + 300 random mutations
 # (both need the per-run artifacts: e1_runs*.npz, about 100 MB, from the Zenodo deposit
@@ -125,10 +125,13 @@ python -m experiments.system_paper.es1_pandera_mutations --faults 300 --seed 7 \
 python -m experiments.system_paper.es1_pandera_compare --record _e5
 python -m experiments.system_paper.es1_pandera_mutations --record _e5 --faults 300 \
     --seed 2026 --expect-tag _e5 --tag _e5
+# under 1 min: Table 13, the seven relations and their control on the second study's record
+# (calls no model; needs requirements-control.txt)
+python -m experiments.system_paper.es4_second_study
 python -m pytest -q tests/test_es1_fault_injection.py tests/test_es1_random_faults.py \
     tests/test_es2_guard_stages.py tests/test_es2_cost_control_aggregate.py \
     tests/test_es3_reconstruction.py tests/test_run_status.py \
-    tests/test_es1_pandera_control.py
+    tests/test_es1_pandera_control.py tests/test_es4_second_study.py
 
 # The two that bill. Each creates tasks in the account whose credentials it finds, and the
 # first also creates a $1.00 spending limit on IonQ Forte-1. Nothing above needs either.
@@ -162,9 +165,9 @@ whole record. The last column counts the columns no other relation binds.**
 
 A record bound to its inputs (P1) has a use the three evaluations do not measure: it answers
 questions that were not asked when it was written. Two such questions arose while planning the work
-that follows this paper — whether a stored portfolio survives a change of market window, risk
+that follows this paper—whether a stored portfolio survives a change of market window, risk
 aversion, cardinality or universe, and what a second, sector-level constraint does to the problem
-of [1] — and both were settled from the committed record alone, in minutes of CPU, with no quantum
+of [1]—and both were settled from the committed record alone, in minutes of CPU, with no quantum
 run and no cloud task, because the record carries the best feasible portfolio of every run, the
 stored final state, and the enumerated feasible set of every instance. The answers are about
 portfolios and belong to the studies they re-scoped, not here. What belongs here is their cost and
@@ -179,7 +182,7 @@ the record already held.
 
 ## 6. The cloud spend
 
-**Table 3. Cloud tasks paid for, by what they were paid for. Each cost is the row's task count at SV1's $0.00375 per task — the three-second minimum — rounded to the cent, and *this paper*'s total is the sum of those rounded figures; the rounded sum of 1,249 tasks is $4.68. The last two rows are the provider's billing console and are not derived from a count.**
+**Table 3. Cloud tasks paid for, by what they were paid for. Each cost is the row's task count at SV1's $0.00375 per task—the three-second minimum—rounded to the cent, and *this paper*'s total is the sum of those rounded figures; the rounded sum of 1,249 tasks is $4.68. The last two rows are the provider's billing console and are not derived from a count.**
 
 | What | Tasks | Cost |
 |---|---:|---:|
@@ -196,12 +199,12 @@ the record already held.
 The figure draws the N = 8 cells of Table 8 of the main text: the stage at which each
 misconfiguration stops under each of the four guard configurations, with the list-price bill.
 
-![Fig. 1. Where each misconfiguration stops under the four guard configurations (N = 8, list prices). Nothing is carried by colour: the marker's shape is the guard configuration and its fill the outcome — open for nothing wasted, grey for a correct call with a costly default, solid for wasted spend or the baseline file lost. Provenance marks as in Table 8 of the main text: ‡ observed on Amazon Braket, § counted as circuits and converted at one task per circuit, † the provider's documented behaviour; t = tasks.](figures/fig_guard_stages.pdf)
+![Fig. 1. Where each misconfiguration stops under the four guard configurations (N = 8, list prices). Nothing is carried by color: the marker's shape is the guard configuration and its fill the outcome—open for nothing wasted, grey for a correct call with a costly default, solid for wasted spend or the baseline file lost. Provenance marks as in Table 8 of the main text: ‡ observed on Amazon Braket, § counted as circuits and converted at one task per circuit, † the provider's documented behaviour; t = tasks.](figures/fig_guard_stages.pdf)
 
 ## 8. Detection by the magnitude of a perturbation
 
 Section 5.1 of the main text states the relations' detection rate by the size of the perturbation.
-Table S4 gives the counts behind it, for both draws, over every operator that perturbs a value — a
+Table S4 gives the counts behind it, for both draws, over every operator that perturbs a value—a
 run-table cell, a reference cell, an artifact element or a derived statistic; a count can only move
 by ±1, and those are the first row.
 

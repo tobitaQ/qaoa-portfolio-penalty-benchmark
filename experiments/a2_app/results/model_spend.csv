@@ -1,0 +1,16 @@
+run,month,model,calls,input_tokens,output_tokens,kept_calls,source,note
+K1 hand-written texts,2026-09,haiku45,,,,,run log,pilot of the checker
+card paragraphs,2026-09,haiku45,,,,,run log,the paragraphs beside the card
+E2 Haiku 4.5 withheld,2026-09,haiku45,600,945936,85470,600,run log,
+E2 Sonnet 4.5 withheld,2026-09,sonnet45,300,472967,41054,300,run log,
+E3 pre-stage x check,2026-09,mixed,,,,,run log,three models over five pre-stages
+E5 ablations,2026-09,mixed,,,,,run log,
+K2 held-out,2026-09,mixed,,,,,run log,
+K3 held-out,2026-09,mixed,,,,,run log,
+K4 held-out,2026-09,mixed,,,,,run log,
+E2 Sonnet 4.6 withheld,2026-11,sonnet46,839,1323588,150780,300,run logs of three launches,"relaunched twice before the lock existed; 839 calls billed for 300 kept rows"
+E2 Haiku 4.5 stated,2026-11,haiku45,600,1159536,78567,600,run log,
+E2 Sonnet 4.6 stated cap 200,2026-11,sonnet46,300,580067,60000,0,run log,"discarded: the 200-token cap truncated 73 % of answers mid-calculation"
+E2 Sonnet 4.6 stated cap 1500,2026-11,sonnet46,300,570406,416706,255,run log,"45 answers still truncated and re-run"
+E2 Sonnet 4.6 stated cap 2800,2026-11,sonnet46,45,87004,81591,45,run log,"the 45 re-runs; 10 still did not reach a pick"
+K5 held-out round,2026-11,mixed,120,90046,50783,120,k5_outputs.jsonl usage field,

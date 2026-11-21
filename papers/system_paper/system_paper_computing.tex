@@ -1,0 +1,579 @@
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{Z}{>{\RaggedLeft\arraybackslash}X}
+\raggedbottom
+\begin{document}
+
+\title[A Verifiable and Cost-Controlled Experiment Platform]{A Verifiable and Cost-Controlled Experiment Platform for Cloud Quantum Optimization Benchmarks}
+\author*[1]{\fnm{Hiroaki} \sur{Tobita}}\email{tobita-hiroaki@aiit.ac.jp}
+\affil*[1]{\orgname{Advanced Institute of Industrial Technology}, \orgaddress{\city{Tokyo}, \country{Japan}}}
+\abstract{A benchmark of a quantum optimization algorithm on a metered cloud service can produce an internally consistent record from an input that its published statistics no longer describe, and can be billed for circuits that nobody requested. Both happened in the study behind this paper. The experiment platform built in response rests on two principles, each evaluated against a control that keeps the inference it replaces. First, the pinned input statistics, the run table, and the per-run artifacts are bound by 13 machine-checked relations. Under fault injection on a 2,565-run record, a declarative schema written with a data-validation library detects 8 of 10 injected faults, but a block re-run from a perturbed input statistic changes reported numbers and passes every expectation over the table at every perturbation size; only the relations that read the inputs detect it. On the record of a second study, on a service billed per token, seven relations written the same way detect 11 of 12 injected faults, and the schema detects one. Second, configurations that bill by construction are refused before submission. One sampling call with trainable angles, re-observed on the service for this paper, created 177 billed tasks where the same call with frozen angles created one; the provider's per-device spending limit does not exist for simulators; and its account-level cost-control sample, once corrected, admitted a median of 47 tasks past its limit. The package, its checks, and the cost of reconstructing it at three levels are public.}
+\keywords{reproducibility, data provenance, quantum cloud services, cost control, fault injection, experiment management}
+\maketitle
+
+
+
+\section{Introduction}
+
+A benchmark of a variational quantum algorithm on a cloud service depends on more than its algorithm: on the input values the data provider returned when it was run, on the circuits the client library decided to execute, and on the agreement of the records that the analysis reads. At each of those places, an experiment script tends to write what it assumed instead of what happened. A date range stands for the values that it retrieved, the algorithm's description stands for the circuits that the service executed and billed, and a plausible aggregate stands for the agreement of the records beneath it.
+
+
+The numerical study that ran on the platform reported here \cite{ref1} recorded 2,565 quantum approximate optimization algorithm (QAOA) runs across three problem sizes, 30 instances, five seeds, and six penalty settings, with control arms on a cloud simulator and a trapped-ion device. The study encountered seven implementation defects, five of which changed reported numbers, and two further incidents concerning the record's inputs and its bill instead of a run. Every one of the nine had the same shape: a window pinned by date that the provider revised underneath; a sampling call billed as 177 tasks because the framework, not the algorithm, decided the count; a batch drawn from the initial state whereas the record stated the final state. Eight of the nine were found by inspection or by an ad hoc comparison (Section S13 of the supplement, which is Online Resource 1). Detection depended on luck, because the inference was never recorded as something that could be checked.
+
+
+This paper asks how an experiment platform should be designed so that a record replaces the inference and the records are checked against each other by a machine, and it measures how far such checks reach. The platform is built for the run that goes wrong: every mechanism of Section 3 is the fixed form of a failure that the study encountered, and the evaluation involved making it fail on purpose. The design rests on two principles, each stated with what it does and does not prevent and evaluated against a control configuration that retains the inference.
+
+
+\textbf{P1: Bind each record to its inputs and outputs and make the relations between records checkable.} The pinned input statistics, a reference row per instance, a row per run, and a per-run artifact are connected by 13 checks of three kinds: consistency conditions that a correct record satisfies, numerical recomputations within stated tolerances, and a few diagnostics that mark a run to be examined.
+
+
+\textbf{P2: Refuse billing by configuration before submission.} A quantum processing unit (QPU) cannot be named as the optimizer's backend. The final sampling call receives frozen angles, so the framework cannot fall back from adjoint differentiation, which a simulator computes in one pass, to parameter-shift differentiation, which evaluates the circuit twice per parameter. A dollar cap is layered on top, not relied on.
+
+
+The principles live in the experiment platform's own code and records, not in the cloud provider's settings. No provider setting binds a run to its input statistics or checks a batch against its state, and the provider's controls that bear on billing enter the evaluation as \textit{controls} for the second principle, not as its implementation. The setting is deliberately small: one researcher, one workstation with a graphics processing unit (GPU), a commercial cloud account, and a total cloud bill of US\$42.59 for the two papers' runs. The unit of reproduction is one person with one machine and a credit card.
+
+
+\textbf{What form those problems take in a quantum experiment.} None of what the platform binds is unique to quantum computing; the shape that each takes in a quantum experiment is what the design responds to. The billable unit is decided by the trainability of a tensor, because a gradient of a quantum circuit \textit{is} more circuits, so that a flag in the client library moves the bill by two orders of magnitude. A result is a sample, and on a simulator, the distribution behind it is computable and stored, such that a shot count can be tested against the record itself instead of against a model of it.
+
+
+\textbf{Contributions.} The first two are results concerning verification, and the third is two measurements of a metered stack.
+
+
+\begin{enumerate}
+\item \textbf{A verification specification for a QAOA benchmark record and how far it reaches.} Thirteen relations bind the pinned inputs, the enumerated references, the run rows, and the per-run artifacts of a metered run, each stated with what it reads and what kind of rule it is (Section 3.1). Fault injection on a 2,565-run record and two sibling records measures what they detect against a schema-only pipeline and against a declarative control stated as a pandera schema. The same injection counts the increment that each kind of record read brings (Section 5.1, Tables 1--3).
+\item \textbf{The same way of writing relations, on a record of another kind.} Seven relations written for the record of a second study, on a service billed per token, are measured against a pandera control on that record as committed, on four faulty files that the study left, and on 12 injected faults (Sections 4.3 and 5.3, Table 6).
+\item \textbf{What a metered stack actually bills and actually refuses.} The two measurements are the circuits that one optimizer step sends on a device that offers no derivative method---177 / 361 / 609 / 921 at N = 8 / 12 / 16 / 20, each billed as one task, with the fallback re-observed on the service (Sections 3.2, 5.2)---and the provider's cost controls measured instead of assumed. A per-device dollar cap does not exist for simulators, and an account-level sample, deployed as its documentation says, metered nothing while 400 tasks passed and, once corrected, allowed a median of 47 tasks past its limit over five repetitions (Table 5).
+\end{enumerate}
+
+The platform is one public Python package (Availability). A clean-room reconstruction of the released package at three levels, with the cost of each and with an interruption and a resumption, is summarized in Section 3.3 and reported in full in the supplement (Section S12); it describes the artifact and is not claimed as a contribution.
+
+
+\section{Background and related work}
+
+\subsection{Related work}
+
+\textbf{Provenance and experiment tracking for quantum software.} QProv \cite{ref2} defined provenance attributes for quantum computation and a one-record-per-job system that links what was executed, where, under which calibration, with what result. Stirbu and colleagues adapt MLflow to quantum development \cite{ref3}, instrument Qiskit's transpiler so that compilation provenance is captured automatically \cite{ref4}, and propose a provider-independent provenance contract with adapters for Amazon Braket, IBM Quantum, and IonQ after analyzing 15 platforms \cite{ref5}. QEF \cite{ref6} expands a concise experiment specification into the Cartesian product of its variants, partitions the sweep into asynchronous jobs, and stores per-iteration results, probabilities, its own cost metrics, and state vectors. What we do not find in its report, and what this paper is about, is a specification of relations \textit{between} those stored records that a machine checks, a measurement of which faults such checks detect, and the billing path. A three-month field report on commercial cloud quantum environments \cite{ref7} reports what the runs cost, but not what refuses a run that should not be paid for. These works define \textit{what to record} and \textit{where to put it}; P1 is a design on top of such a container instead of a replacement for one. The axis this paper adds is binding the record to the \textit{values} of the application's inputs as well as to the billed execution, stating relations between heterogeneous records that a machine checks, and measuring what those checks detect and miss.
+
+
+\textbf{Experiment management, data validation, and testing without an oracle.} MLflow \cite{ref8} gives the container. Lineage-driven fault injection \cite{ref9} uses lineage to decide which faults to inject into a distributed system; E-S1 borrows the evaluation type and applies it to a scientific record instead of a protocol. Closer to P1's mechanism, declarative data validation states expectations about a dataset and has a machine check them: Deequ \cite{ref10} compiles constraints on completeness, uniqueness, admitted values, ranges, and simple predicates into a single pass over the data, and pandera \cite{ref11} and Great Expectations \cite{ref12} do the same for data frames. Both are extensible, and a user may register an arbitrary Python function as a check, so nothing here is beyond what such a tool can \textit{run}. What P1 adds is the expectations themselves, stated between the heterogeneous records of one run, several of which leave the declarative vocabulary behind because they recompute a quantity from a stored state, hash an external input, or compare a shot batch with the distribution from which it should have been drawn. Section 4.1 therefore makes the declarative vocabulary the second control of E-S1. The wider question is the oracle problem of scientific software, where the expected output is not known and testing proceeds by relations that must hold between outputs \cite{ref13}; the relations here are of that kind, but between the \textit{records} of a run instead of between runs of a program. Workflow and packaging systems answer a different half: Snakemake \cite{ref14} makes an analysis re-runnable from a declarative workflow, and DVC \cite{ref15} versions data beside code. Each keeps a run reproducible or a configuration recoverable; none states what must be true of the numbers the run produced.
+
+
+\textbf{Reproducibility in quantum computing research.} K\"{o}ster et al. \cite{ref16} screened 127 papers by hand and about 5,000 automatically: 24.4\% release code, and 64.5\% of released code fails to execute in a clean environment. Mauerer and Scherzinger \cite{ref17} propose a generator for DOI-safe, dependency-free reproduction packages and stratify a package by the effort it asks of a reader. Ye et al. \cite{ref18} audited 455 comparative claims in 119 quantum software papers and found that eight could be audited without reconstruction. Their unit of audit is a claim in a publication; ours is the record a pipeline writes, so the two are complementary.
+
+
+\textbf{Cost control on cloud quantum services.} The provider used here offers a per-device dollar cap for hardware tasks, checked at task creation against a list-price estimate, and none for its simulators \cite{ref19}. Account-level controls are post-hoc: AWS Budgets \cite{ref20} notifies after a threshold is crossed, and AWS's deployable cost-control solution for Braket \cite{ref21} turns task-state events into a near-real-time running cost with an optional IAM denial. P2 is orthogonal to cost optimization: it concerns runs that should not happen, and E-S2 measures where a dollar cap and a structural guard each stop them.
+
+
+\textbf{What is proposed here, against those lines.} P1 is where the new result is. That a record should be bound to its inputs is not new---content digests are DVC's practice \cite{ref15}, and provenance systems such as QProv \cite{ref2} already hold cross-record relations as a graph. What we have not found reported is where such a check stops having force, and Section 5.1 measures it. The boundary is one of the \textit{record} a check reads and not of what a library can express. P2 is applied practice with measured consequences: making an expensive call unrepresentable is an old design maxim, and what is ours is the measurement of where each guard stops a misconfiguration and of how far the provider's own controls reach.
+
+
+\subsection{The companion study}
+
+The optimization data in this paper are all from the numerical study \cite{ref1}, a separate manuscript: the E1 cross (2,565 runs on a local GPU at single precision: N $\in$ \{12, 16, 20\} $\times$ 30 instances $\times$ seeds 42--46 $\times$ up to six penalty settings), its controls, and the derived statistics of two market windows. Four subjects appear in both papers, and the division is the same in each: the study reports a fact about its runs, and this paper reports the mechanism that was built in response and what that mechanism was measured to do.
+
+
+\begin{itemize}
+\item \textit{The sampling call billed as 177 tasks.} There, the count, the cause, and the fix. Here, one of five misconfigurations whose stopping stage and bill are measured under four guard configurations (Table 4); the count 177 quoted in this paper is its own re-observation on the service (Section 5.2).
+\item \textit{The seven implementation defects.} There, defects that changed reported numbers. Here, each is placed beside the check that now holds its class (Section S13), and two of them are replayed as injected faults.
+\item \textit{The revised price snapshot.} There, the incident and the single-snapshot fix. Here, the fault that exposed the gap between naming an input and binding its values (Section 5.1).
+\item \textit{The reproduction package.} There, a statement of availability. Here, the subject of the reconstruction of Section 3.3.
+\end{itemize}
+
+Nothing this paper runs enters the study's record, and no result of the study's optimization is restated as a result of this paper. The record that E-S4 reads belongs to a different study by the same author, described in Section 4.3; this paper reports what the checks find in that record and none of that study's results.
+
+
+\section{The platform}
+
+The platform is a Python code base with a solver abstraction over PennyLane \cite{ref22} devices (\texttt{lightning.qubit}, \texttt{lightning.gpu}, the Braket local simulator, Braket SV1, IonQ Forte-1), command-line drivers per experiment, aggregation scripts, a manuscript checker, and an AWS CDK footprint (a results bucket, an IAM role scoped to it, two Budgets).
+
+
+\subsection{P1: Bound records and checkable relations}
+
+\textbf{The quantities the record holds.} An instance is N assets of which exactly K must be selected; F is the set of bitstrings with that cardinality, f(x) the portfolio objective of x on the pinned statistics, f* its minimum over F, and $\Delta_{F}$ the feasible range. The solver minimizes a penalized objective with weight A, and the record stores the energy that the solver reports together with the constant that separates it from f. From these come the \textit{feasible-range gap} $g_{F}$ = (f(x) $-$ f*)/$\Delta_{F}$, free of A, and the \textit{offset-normalized gap} $g_{\mathrm{off}}$, the one a solver's own energies give. Under the state a run ends in, $P_{F}$ = Pr[x $\in$ F], $P_{\mathrm{opt}}$ = Pr[x is an optimum], and $P_{\tau}$ = Pr[x $\in$ F and $g_{F}$(x) $\leq$ $\tau$] with $\tau$ = 0.01. Three penalty weights recur ($A_{\mathrm{heur}}$, $A_{\mathrm{crit}}$, $A_{\mathrm{margin}}$). The numerical study \cite{ref1} derives all of them; what matters here is that each is a function of the pinned statistics alone, so a relation can recompute it.
+
+
+\textbf{The record.} Four kinds of file describe a run (Figure 1). The \textit{derived statistics} are the annualized mean return vector and covariance matrix of the 50-ticker universe for one price window, written with 17 significant digits; every instance is a slice of one file. A \textit{reference row} per (N, instance) holds the content digest of the instance's inputs (\texttt{input\_digest}), the enumerated feasible set's size, optimum, range, and mean, and the penalty scales. A \textit{run row} (101 columns) holds the instance and penalty keys, the input digest, the seed and the settings, the reference quantities copied from the reference row, the shot summary, the exact-state quantities, and both angle vectors. A \textit{per-run artifact} holds the angles, the trajectory, the convergence curve, the stored probability of every feasible bitstring under the final and the initial state, and the shot counts.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_record_relations.pdf}
+\caption{The four files that describe a run and the 13 checks that bind them. A solid double-headed arrow is a relation between two files, named on the arrow; the relations that hold within one file are listed inside its box. A check with clauses that read different files appears once per clause (identities, seed-distinct); state-batch reads only the run row. The one dotted arrow is not a relation but the two controls of Section 4.1: the schema-only pipeline reads the run rows, the declarative schema the run rows and the reference row}
+\label{fig:1}
+\end{figure}
+
+
+\textbf{The relations.} There are 13, each implemented as a function that returns the rows on which it does not hold. Each is marked with what a violation means: \textbf{[E]} exact---the two sides are equal or the record is inconsistent; \textbf{[N]} numerical---one side is recomputed and compared within a stated tolerance; \textbf{[S]} statistical---a rule that a correct record can fail, so a finding is a suspicion and not a proof. Section S9 states every clause with its tolerance.
+
+
+\begin{enumerate}
+\item \textit{schema} \textbf{[E]}---every required column is present and filled on every completed run.
+\item \textit{manifest} \textbf{[E]}---each (N, instance) block holds exactly the (penalty, seed) cells its reference row prescribes.
+\item \textit{penalty} \textbf{[N]}---the penalty value is the one its label names.
+\item \textit{reference-row} \textbf{[E]}---the instance quantities copied onto a run row equal the reference row's, bit for bit.
+\item \textit{input-digest} \textbf{[E]}---the digest on the reference row and on every run row is the digest of the pinned statistics.
+\item \textit{reference-input} \textbf{[E]}---the reference row is what those statistics give when the feasible set is enumerated again.
+\item \textit{scorer} \textbf{[N]}---the solver's best shot, its energy, and the scorer's decomposition agree.
+\item \textit{row-npz} \textbf{[E/N]}---the row and its artifact describe the same run: the angle vectors and the shot totals bit for bit, $P_{F}$ and $P_{\mathrm{opt}}$ as sums of the stored probabilities.
+\item \textit{npz-internal} \textbf{[E/N/S]}---the artifact is self-consistent: the trajectory starts at the initial angles, and the convergence curve ends at the final expectation.
+\item \textit{identities} \textbf{[N]}---every column that is a function of other recorded values equals that function.
+\item \textit{state-batch} \textbf{[S]}---two shot-count summaries agree with the probabilities that the \textit{final} state recorded for them: the smaller one-sided exact binomial tail of the feasible and of the optimum count is at least 10$^{-9}$.
+\item \textit{seed-distinct} \textbf{[E/S]}---two runs of one cell that differ only in seed have different initial angles and different shot batches.
+\item \textit{state-recompute} \textbf{[N]}---the state re-simulated at the recorded final angles reproduces the stored probabilities to 10$^{-5}$ absolute.
+\end{enumerate}
+
+\textbf{What the three kinds mean for a reader of a finding.} A violation of an exact relation between two stored copies is a defect in the record: nothing but a wrong write produces it. A violation of a statistical rule is a \textit{suspicion}: a correct record can produce one, and the threshold says how unlikely that is. For the binomial tails the bound is a union bound over the counts actually tested, at 2 $\times$ 10$^{-9}$ each: this record carries two counts on each of 2,565 rows, so 5,130 tests bound the chance that any fires on a correct record at 1.03 $\times$ 10$^{-5}$. \textit{state-batch} requires the recorded distribution to be exact, which it is on a state-vector simulator; on hardware a failure would mean noise as readily as a mix-up, and the relation is not claimed there.
+
+
+\textbf{What P1 prevents, automatically and otherwise.} Before it reads a number, the aggregation runs seven validation routines over the two CSVs, and a record that fails one does not reach a table. They cover five checks entire (\textit{schema}, \textit{penalty}, \textit{reference-row}, \textit{scorer}, and \textit{input-digest} when the pinned statistics are present), the binomial clause of \textit{state-batch}, and the range and ordering clauses of \textit{scorer} and \textit{identities}. The checks that re-enumerate, re-simulate, or read the artifacts are a separate command. One implementation serves both, so the gate and the checker cannot drift.
+
+
+\textbf{What P1 does not prevent.} A fault that preserves every relation is invisible: a consistent substitution of the input statistics \textit{and} the reference \textit{and} every run computed from them is a different, internally consistent experiment. The relations bind the record to itself and to the pinned inputs; they cannot say whether those inputs are the ones that the experiment meant to use.
+
+
+\subsection{P2: Structural refusal of billing, before submission}
+
+\textbf{Hardware is unrepresentable as the optimizer's backend.} \texttt{Braket\allowbreak{}Solver(backend="braket\_\allowbreak{}ionq")} raises \texttt{ValueError} in the constructor, before an AWS session, a device, or a bucket reference is created; the drivers refuse the same setting before constructing a solver. A QPU is accepted only as \texttt{sample\_backend}, the device of the single final sampling call. The reason is the framework's: a QPU device offers no adjoint differentiation, so PennyLane's \texttt{best} method resolves to parameter shift, and one objective-and-gradient evaluation of the p-layer ansatz on a dense N-asset cost Hamiltonian executes 1 + 2p$\cdot$[C(N,2) + 2N] circuits---177 at N = 8, 921 at N = 20 for p = 2---each a billable task.
+
+
+\textbf{Sampling angles are frozen.} The final sampling call receives \texttt{frozen\_\allowbreak{}angles(params)}, a plain array with the trainability flag removed. A QNode---PennyLane's executable circuit---that returns one sample per wire cannot be differentiated by the adjoint method; with trainable inputs the metered device's execution path evaluated a parameter-shift gradient that nothing read.
+
+
+\textbf{Cloud runs name themselves.} A cloud or hardware backend requires \texttt{--results-tag}, and an untagged run finding the committed baseline files in place is refused unless \texttt{--write-canonical} is passed.
+
+
+\textbf{The acknowledged estimate is part of the record.} A metered invocation prints its expected task count and does not start without an acknowledgement flag; the estimate is written next to the tagged results, and a check compares it with the task count that the provider's own records show.
+
+
+\textbf{Three kinds of control, and which one P2 is.} A metered backend can be guarded at three points: \textit{in the configuration}, before a call is built (a wrong call is unrepresentable); \textit{at the service}, per device, by a dollar cap that rejects a task whose estimate exceeds it; and \textit{at the account}, by a detective control that watches task creation and notifies or revokes. P2 is the first kind. The second is a provider setting where one exists---for the provider used here, only for hardware---and the third exists as a deployable solution; Section 5.2 measures what each adds and what it misses.
+
+
+\textbf{What P2 does not prevent.} A correctly built call that is expensive by its parameters: one sampling task on IonQ at the default 1,000 shots costs \$0.30 + 1,000 $\times$ \$0.08 = \$80.30 and passes every structural guard, because nothing in its structure is wrong. Nor does P2 prevent the \textit{repetition} of correct calls---a script that invokes the solver in a loop. A structural guard constrains how one call is built, not how many calls are made.
+
+
+\textbf{The general form of the defect P2 guards against.} The sampling fallback is one instance of a class: \textit{the framework decides the billable unit from a property of an object instead of from what the user asked for}. Here the property is a tensor's trainability flag and the unit is a parameter-shift tape. The cost is decided below the level at which the experiment is described, so that reading the experiment's description does not tell anyone what it will cost.
+
+
+\subsection{The package and its reconstruction}
+
+The public package documents three reconstruction commands: (1) regenerate the figures and check every manuscript cell against the committed CSVs; (2) run one small instance end to end on a CPU; (3) run the E1 cross from its manifest on a GPU. A clean-room harness (E-S3) cloned the released package at its tag into a fresh environment and ran the three levels as the README writes them. The archived release \texttt{v1.2} rebuilt its aggregates in 29 s, one instance in 17 s, and a 24-run block in 227 s---a block, not the 2,565-run cross the record puts at 13.9 GPU hours---with the reference quantities and the initial angles identical, the state quantities of a CPU double-precision block differing from the committed GPU single-precision rows by up to 1.4$\cdot$10$^{-4}$, and an interruption costing the run in flight. Every run of that harness is the author's own, so it measures the package and not an independent reproduction (Section S12).
+
+
+\section{Evaluation design}
+
+Three evaluations are reported here, each with a control: E-S1 for P1, E-S2 for P2, and E-S4, which takes the first principle to the record of another study. (E-S3 is the reconstruction of Section 3.3.) The cloud calls are 178 SV1 tasks for the sampling-fallback observation and 1,071 SV1 tasks across the six repetitions of the account-level cost control (\$4.69 in all); no quantum processor was billed.
+
+
+\subsection{E-S1: Does the record catch a mix-up? (P1)}
+
+\textbf{Subject and checks.} The committed E1 record: 2,565 run rows, 90 reference rows, 2,565 artifacts, and the derived statistics of one market window. The 13 checks run in stage order so that the cheapest that can see a fault sees it first: \textit{file} (schema, manifest), \textit{row} (penalty, reference-row, scorer), \textit{input} (input-digest, reference-input), \textit{artifact} (row-npz, npz-internal), \textit{row} again (identities), \textit{statistical} (state-batch), \textit{block} (seed-distinct), and \textit{recompute}, in which state-recompute re-simulates a sample of 15 of the 2,565 runs.
+
+
+\textbf{Faults.} Ten, each applied to an in-memory copy of the record (Table~S5). Four reproduce defects that occurred in this project; six are mix-ups that a user of the code base can make. They are: one mean return of the derived statistics changed by a relative 10$^{-6}$ (price\_perturbation); one run of another market window, or of another optimizer arm, pasted over the same cell (window\_mixin, optimizer\_mixin); two penalty labels exchanged (label\_swap); initial and final angles exchanged (angle\_swap); every shot summary redrawn from the \textit{initial} state (batch\_from\_initial); an objective replaced by its penalized energy (evaluator\_from\_Q); a column removed (column\_drop); one seed's shot batch replaced by another's (shot\_seed\_noop); and one reference optimum changed by a relative 10$^{-9}$ (reference\_stale).
+
+
+\textbf{Controls and measures.} Three configurations. The \textit{naive} pipeline reads the CSV and computes the study's headline numbers with no check but the schema. The \textit{declarative} control is the vocabulary of a data-quality library, applied generously and in eight families: presence (\textit{schema}), type (\textit{dtype}), admitted values (\textit{set}), uniqueness (\textit{unique}), row counts and single-valued columns (\textit{single}), ranges (\textit{range}), predicates between two columns of one row (\textit{pair}, \textit{band}, and \textit{conditional}), and equality with the reference table after a join (\textit{fk}). It is stated twice: written out over the run table in pandas, and built as a \texttt{pandera} schema and validated with the library (pandera 0.35.0), so that what is reported is a run of the library and not a description of one. Two things are \textit{not} granted, and they are the boundary that the comparison measures: an expectation on an aggregate, because in this record the aggregates are the results being checked; and a custom Python function that opens another file---the artifact, the pinned statistics---because that function is the verification relation itself. The \textit{relations} configuration runs all 13. For each fault we record which checks fail, the first failing check and its stage, and how many of 30 headline numbers moved (per N and per penalty setting: the median $g_{\mathrm{off}}$, median $g_{F}$, mean feasible fraction, median final $P_{F}$, and the number of runs with an optimum hit).
+
+
+\textbf{Random mutations.} The 10 faults are ours, which leaves the objection that the checks were written for them. So 300 mutations are drawn with a seeded generator from 10 operators (a cell perturbed by $\delta$ $\in$ \{10$^{-9}$, 10$^{-6}$, 10$^{-3}$, 10$^{-1}$\}; a cell replaced by another row's; a row's metrics copied onto another row; a row deleted; the penalty labels of a block permuted; a reference cell perturbed; an artifact element perturbed; two artifacts exchanged; one entry of the derived statistics perturbed; a column dropped), each applied to a copy and run through the checks. Because the checks were developed against that draw, a further run was made after they were frozen: 300 further mutations from the same operators with a different seed, run once, with nothing changed in the checks afterwards.
+
+
+\textbf{A fault injected by re-running.} The operators that reach outside the run table edit a record that already exists, so none of them can move a headline number, which is a function of the run table alone. The fault that this project encountered---rows computed from an input that the published statistics no longer hold---is injected the way it happened: one mean return of the pinned statistics is perturbed by a relative $\delta$ $\in$ \{0, 10$^{-9}$, 10$^{-6}$, 10$^{-3}$, 10$^{-1}$\}, every row of two N = 12 instances is re-run from the perturbed file, and those rows and their reference are spliced into the committed record, which is then read beside the \textit{published} statistics. Two instance pairs with no instance in common were used, each perturbing a different asset: instances 0 and 1 (60 runs) and instances 2 and 3 (45 runs). The $\delta$ = 0 rung is the control for the re-run itself.
+
+
+\subsection{E-S2: Does a misconfigured run stop before it is billed? (P2)}
+
+\textbf{Stand-in device.} \texttt{default.qubit} subclassed to declare that it supports no derivative method. PennyLane's \texttt{best} differentiation method then resolves to parameter shift exactly as it does for the Braket QPU device, and \texttt{qml.Tracker} counts the tapes---the circuits, each of which a metered device bills as one task---that the committed solver's own QNode sends.
+
+
+\textbf{Misconfigurations and configurations.} Five misconfigurations that a user of the code base can write (the rows of Table 4; Table~S7 gives what is written for each): four are structural errors, and the fifth is a correct call with an expensive default, included so that the table shows what the structural guards do not see. Four guard configurations: \textit{none} (every guard of the code base disabled); \textit{cap} (no structural guard; a \$50 per-QPU spending limit modeled as documented, with simulators outside its scope); \textit{structural} (the committed guards); and \textit{both}. The measures are the stage at which the run stops (\texttt{cli}; \texttt{constructor}; \texttt{pre-submit}, where the misconfiguration is removed before the call reaches the device; \texttt{service}, where the cap rejects a task; \texttt{submitted}, where every task executes), the tasks billed, and the list-price bill at Amazon Braket's prices \cite{ref23} (IonQ: \$0.30 per task + \$0.08 per shot; SV1: \$0.075 per minute with a 3 s minimum per task). Prices change; the counts are the measurement, and every dollar figure in this paper is a count times one of those prices.
+
+
+\textbf{Observed on the service.} A spending limit was requested for SV1, and the N = 8, p = 2 sampling QNode was sent to SV1 twice, with trainable and with frozen angles. The third kind of control was then exercised: AWS's cost-control solution \cite{ref21} was deployed as documented with a \$0.30 monthly limit, and the cheapest SV1 task---a Bell circuit at 10 shots, billed at the 3 s minimum, \$0.00375---was submitted sequentially, each after the previous had completed, as a variational loop would, until the service denied \texttt{CreateQuantumTask} or 400 tasks had been created. The measures are the tasks created after the list-price running total crossed the limit, after the alarm fired, and after the first denial.
+
+
+\subsection{E-S4: Do the relations carry to a record they were not written for? (P1)}
+
+\textbf{Subject.} The record of a second study by the same author, on another metered service: an experiment in which language models choose K = 3 of N = 12 stocks for a sampled investor profile. Each row holds a model's answer as text, the picks parsed from that text, and the gap $g_{F}$ of those picks under the profile's objective, whose optimum is enumerated exactly from the pinned statistics of Section 3.1. The record has five arms of 300 or 600 profiles each, 2,100 rows in all, kept from 2,984 calls billed per token on Amazon Bedrock, a service of the cloud provider that also runs the quantum service. Per arm it consists of the row file, the profile table that a seed generates, a one-row summary, and the lines of a ledger that counts the calls made and the calls kept. No row is a quantum circuit, and none of the 13 relations of Section 3.1 applies to it.
+
+
+\textbf{Relations.} Seven, written for this record in the three ways the 13 are written: a row is bound to its inputs, a derived value is recomputed, and two records that should agree are compared.
+
+
+\begin{itemize}
+\item \textit{manifest}---each profile of the table has exactly one row, and no row has another profile.
+\item \textit{profile-input}---the profile table is the one its seed generates, with the objective and the optimum that the pinned statistics give each profile.
+\item \textit{answer-parse}---the picks on a row are what the current parser reads in the row's text.
+\item \textit{score-recompute}---the feasibility and the gap of the picks, recomputed from the pinned statistics and the profile's objective.
+\item \textit{aggregate}---the summary row is the aggregate of the rows on disk.
+\item \textit{ledger}---the calls the ledger keeps are the rows on disk, each written in a month that the ledger bills.
+\item \textit{launches}---one writer visits the profiles in order, so the file's profile order reverses once for each further launch that contributed rows; the ledger says how many launches did.
+\end{itemize}
+
+\textbf{Control.} A pandera schema over the row file: presence, type, admitted set, range, uniqueness of the profile key, and three one-row predicates (a feasible row carries a score, an infeasible row carries none, and a feasible row's picks are K distinct members of the universe). It reads nothing outside the row file.
+
+
+\textbf{Three parts.} \textit{Clean}: every check on the five committed arms. \textit{Historical}: that study met three incidents before any relation existed for it---a file written by three launches, which holds 839 rows for 300 profiles; an output cap that cut 45 answers before the pick; and a parser rewrite that changed the picks on disk and left the earlier scores beside them. \textit{Injected}: 12 faults (Table 6), each applied under 20 seeds to a copy of one arm (300 rows), which gives 240 runs. Nine faults edit a finished record. Three happen before the scorer and the summary run, and for those the derived parts are recomputed after the fault, as the pipeline would have computed them, so that the record agrees with itself. A check detects a run when its findings differ from its findings on the clean arm, and a run moves a headline when a cell of the arm's summary changes.
+
+
+\textbf{What E-S4 does not test.} The seven relations and the 12 faults have the author of E-S1's, who wrote the relations after the three incidents; the service is a second one of the same provider; and the scores come from the same pinned statistics. E-S4 therefore asks whether the three ways of writing a relation yield checks that detect faults on a record of another kind. It does not ask whether the 13 relations transfer, or whether another author would have written these seven.
+
+
+\subsection{Threats to validity}
+
+\textit{Construct.} E-S2's dollar figures are list prices of August 2026 applied to measured circuit counts; nobody paid them, except the \$0.67 of the service observation and the \$4.02 of the six account-level runs. The counts for the optimizer loop are measured on a stand-in that shares the framework's execution path, not on hardware; the count for the sampling fallback was re-observed on SV1 for this paper (177 and 1 tasks). The \textit{structural} column of Table 4 is, by construction, the guards refusing the settings that they were written to refuse; it is reported for the comparison across the four configurations. \textit{Internal.} The 10 faults of E-S1 are our own choice, and a fault designed to preserve every relation would pass. The random mutations answer the choice of faults but not the choice of operators, which are also ours, and their detection rate depends on tolerances that we set. The spending-limit model is the documented behavior; its simulator half was observed, its QPU rejection not (Section 5.2). \textit{External.} One code base and one cloud provider. P2 is measured on one application, and P1 on two records, the second of which shares the author, the provider, and the pinned statistics of the first.
+
+
+\section{Results}
+
+\subsection{E-S1: fault detection and coverage}
+
+Where a headline number moves, a declared expectation over the run table is nearly the relations' equal: of 600 random mutations, 52 move one, and the relations catch 51 of them against the declarative control's 49. That closeness does not extend to the table as a whole: of the 432 mutations that edit the run or reference table, the relations catch 346 and the control 167, and Table 2 says where the difference comes from---128 of it from clauses that read nothing the control does not read, expectations that the control did not declare; 12 from recomputing portfolio metrics from the pinned statistics; and 39 from comparing the edited table with the artifact. Of the 168 mutations confined to a file that the table does not hold, the control catches none and the relations 135, 53 of them through the digest of the inputs and the rest by reading the artifacts. And the fault that this project encountered, a record re-run from a revised input, moves reported numbers from $\delta$ = 10$^{-6}$ up, leaves every expectation over the table satisfied up to a tenth of a mean return (Table 3), and was passed by the aggregation gate as first released; the gate now refuses it.
+
+
+The clean record passes all 13 checks. Table 1 gives the matrix.
+
+
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\setlength\LTleft{\fill}
+\setlength\LTright{\fill}
+\begin{xltabular}{\textwidth}{>{\hsize=1.019\hsize}Y>{\hsize=0.763\hsize}Y>{\hsize=1.218\hsize}Yllr}
+\caption{Detection matrix (N $\in$ \{12, 16, 20\}; 2,565 runs). ``First'' is the first failing check in stage order; ``moved'', how many of the 30 headline numbers changed. Naive and Declarative are the controls of Section 4.1, and the declarative entry names the families of that section that fire; stated as a pandera schema, the same vocabulary returns the same verdict and families on every row. For batch\_from\_initial the first failing check is the injection's (the row no longer matches its artifact); the check that sees the defect as it occurred is state-batch.}\label{tab:1} \\
+\toprule
+\textbf{Fault} & \textbf{First failing check (stage)} & \textbf{Also failing} & \textbf{Naive} & \textbf{Declarative} & \textbf{Moved} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{l}{\footnotesize Table~\ref{tab:1} (continued)}\\
+\toprule
+\textbf{Fault} & \textbf{First failing check (stage)} & \textbf{Also failing} & \textbf{Naive} & \textbf{Declarative} & \textbf{Moved} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+clean & --- & --- & --- & --- & 0 \\*
+price\_perturbation & input-digest (input) & reference-input, identities & no & no & 0 \\*
+window\_mixin & manifest (file) & reference-row, input-digest, identities, state-recompute & no & single;fk & 2 \\*
+optimizer\_mixin & manifest (file) & --- & no & single & 3 \\*
+label\_swap & penalty (row) & --- & no & conditional & 4 \\*
+angle\_swap & npz-internal (artifact) & state-recompute & no & no & 0 \\*
+batch\_from\_initial & row-npz (artifact) & identities, state-batch & no & band & 12 \\*
+evaluator\_from\_Q & scorer (row) & row-npz, identities & no & range;pair & 6 \\*
+column\_drop & schema (file) & row-npz, state-batch & \textbf{yes} & schema & 6 \\*
+shot\_seed\_noop & state-batch (statistical) & seed-distinct & no & unique;band & 2 \\*
+reference\_stale & reference-row (row) & reference-input & no & fk & 0 \\
+\end{xltabular}
+\endgroup
+
+
+\textit{Detection is at the cheapest stage that can see the fault.} Six faults stop at the file or row stage, before any artifact is opened; one (price\_perturbation) stops at the input stage, where the content digest is recomputed from the derived statistics in 1.2 s for all 90 instances and 2,565 rows; the two that require the artifacts stop at the artifact stage; and one reaches the statistical stage.
+
+
+\textit{Seven of 10 faults move headline numbers silently.} The largest is the replay of a defect that the numerical study met: drawing every batch from the initial state moves 12 of 30 headline numbers, and the naive pipeline reports them as the study's results. label\_swap moves four---the contrast between two penalty settings that is the numerical study's main finding---and passes every check that a schema-only pipeline has. Only column\_drop is visible to the naive pipeline.
+
+
+\textit{Where an expectation stated over the table stops.} The declarative control catches 8 of the 10 faults where the schema-only pipeline catches one. The two it misses are missed for where the value lives, not for the vocabulary: the revised statistic is caught by recomputing a content digest of the pinned file, and the exchanged angles inside the artifact, where the stored trajectory no longer begins at the recorded initial angles---neither value is in the table, so no predicate over its columns reaches either, however expressive. The 8-against-10 says where a \textit{declared} expectation over the run table reaches in this record, not that a library could not run these two checks as custom code. Built as a \texttt{pandera} schema, the same expectations return the same verdict on all 11 rows of Table 1 and no finding on the committed record.
+
+
+\textit{Two more records, and five clean ones.} The same harness was run, changed only in which record it loads, on two sibling records that the same driver produced: a replication on another market window (300 runs, so different pinned statistics, references, and digests) and another optimizer arm (300 runs). On both, the 10 faults are detected 10 of 10, and the declarative control catches the same eight and misses the same two. With nothing injected, the 13 checks were run on every record that the driver produced and committed: over 3,501 runs, 186 reference rows and 3,501 artifacts, across two market windows and three optimizer settings, \textbf{no relation reports a finding}. The tolerances and the statistical threshold were set on the first of these records.
+
+
+\textit{Random mutations.} Of the first 300 mutations, 236 (79\%) were detected; of the 26 that moved a headline number, \textbf{25 were caught}, and the one that was not moved a feasible-shot fraction by 10$^{-9}$ relative. The declarative control detects 81 of the 300, and \textbf{24 of the 26 that move a headline}: what moves a headline here is a block of the table changing at once, which an expectation over the table sees. Of the 91 mutations that touch a file that the table does not contain, the control detects none and the relations detect 71. In the held-out draw, with the relations frozen, \textbf{245 (82\%)} were detected, and of the 26 that moved a headline number, \textbf{26 were caught}; the control detects 86 and 25 of the 26 (Table~S6). Both rates are conditioned on a distribution of faults that we chose.
+
+
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\setlength\LTleft{\fill}
+\setlength\LTright{\fill}
+\begin{xltabular}{\textwidth}{>{\hsize=0.812\hsize}Y>{\hsize=1.188\hsize}Yrrr}
+\caption{Detections by the record each clause reads, on the 10 injected faults and on the 600 mutations of both draws---432 that edit the run or reference table, 168 confined to a pinned statistic or an artifact. The tiers are nested: a fault or mutation counts at every tier from the first whose clauses detect it. The declarative control reads what T1 reads.}\label{tab:2} \\
+\toprule
+\textbf{Tier} & \textbf{Clauses} & \textbf{Faults (10)} & \textbf{Inside the table (432)} & \textbf{Outside (168)} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{l}{\footnotesize Table~\ref{tab:2} (continued)}\\
+\toprule
+\textbf{Tier} & \textbf{Clauses} & \textbf{Faults (10)} & \textbf{Inside the table (432)} & \textbf{Outside (168)} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+T1 table + reference & schema, manifest, penalty, reference-row, scorer, state-batch, identities (table clauses), seed-distinct (angle clause) & 8 & 295 & 0 \\*
+control (same files) & the eight families of Section 4.1 as a pandera schema & 8 & 167 & 0 \\*
+T2 + pinned statistics & input-digest, reference-input, identities (portfolio metrics) & 9 & 307 & 53 \\*
+T3 + artifacts & row-npz, npz-internal, seed-distinct (batch clause), identities (artifact clauses) & 10 & 346 & 135 \\*
+T4 + re-simulation & state-recompute (a sample of 15 runs) & 10 & 346 & 135 \\
+\end{xltabular}
+\endgroup
+
+
+\textit{What each kind of record buys.} Table 2 re-counts every detection by the record that the detecting clause read. Binding the input by a digest adds one injected fault and 53 of the 168 mutations outside the table; reading the artifacts adds the last fault and 82 more. Inside the table, T1 alone---the same two files that the control reads---detects 295 where the control detects 167, so most of what the relations add there is not a kind of record but a vocabulary: identities that the control's eight families do not state, which a validation library could declare as readily as we wrote them. Against that, T4 adds nothing to T3 anywhere in this evaluation, and its reach is not measured here, since the re-simulation samples 15 of the 2,565 runs; and T1's 8 of 10 faults are the control's eight, so 5 of the 13 relations are a re-statement in our own code of what a validation library checks.
+
+
+\textit{A fault a stored record cannot hold.} Everything above edits a record that already exists. The fault that this project encountered does not---the provider revised a price between runs---and the re-run injection of Section 4.1 is its replay. Inside the table the spliced record is consistent: every row of each instance carries one input digest, and it is the digest of its own reference row. Table 3 is the ladder. At $\delta$ = 0 each re-run reproduces every row bit for bit, moves none of the 10 headline numbers, and fires nothing, so every difference below is the perturbation. At $1\times 10^{-9}$ the inputs differ, 46 of the 60 rows of the first pair and 32 of the 45 of the second carry a different state, and no headline number moves: the relations report a record built from the wrong input \textit{before} a reader would see it in a published number. From $1\times 10^{-6}$ the headline numbers move, and at $1\times 10^{-1}$, 5 of the 10 in both pairs. \texttt{input-digest} and \texttt{reference-input}, the two relations that re-derive from the pinned statistics, fire at every $\delta$ from $1\times 10^{-9}$ in both pairs. How far the headline numbers moved is small: the largest relative change is 8.6$\cdot$10$^{-3}$ and 1.1$\cdot$10$^{-2}$ at $1\times 10^{-1}$. \textbf{No ordering or conclusion of the numerical study reverses at any of these magnitudes, and this experiment does not claim one does.} What it claims is narrower: a record built from an input that the published statistics do not hold reaches a published table, changes what that table says, and leaves every expectation over the table satisfied. \textbf{At every magnitude, including a tenth of a mean return, neither statement of the declarative control reports anything at all.} Two instance pairs are two existence proofs and not a rate.
+
+
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\setlength\LTleft{\fill}
+\setlength\LTright{\fill}
+\begin{xltabular}{\textwidth}{lrrrrrY}
+\caption{The re-run injection of Section 4.1 at five perturbation sizes, for instances 0--1 (60 runs) and 2--3 (45). ``State'': re-run rows whose stored state differs from the committed ones. ``Headline'': of the 10 numbers at N = 12, those not bit-identical to the committed value, and the largest relative change among them. The state-recompute entries are the fixed sample of Section 4.1. The declarative control reports nothing at any rung under either statement.}\label{tab:3} \\
+\toprule
+\textbf{$\delta$} & \textbf{Instances} & \textbf{Rows re-run} & \textbf{State} & \textbf{Headline} & \textbf{Largest relative change} & \textbf{Relations that fire} \\
+\midrule
+\endfirsthead
+\multicolumn{7}{l}{\footnotesize Table~\ref{tab:3} (continued)}\\
+\toprule
+\textbf{$\delta$} & \textbf{Instances} & \textbf{Rows re-run} & \textbf{State} & \textbf{Headline} & \textbf{Largest relative change} & \textbf{Relations that fire} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+0 (control) & 0--1 & 60 & 0 & 0 / 10 & --- & --- \\*
+$1\times 10^{-9}$ & 0--1 & 60 & 46 & 0 / 10 & --- & \texttt{input-digest}, \texttt{reference-input} \\*
+$1\times 10^{-6}$ & 0--1 & 60 & 60 & 3 / 10 & 2.9$\cdot$10$^{-5}$ & \texttt{input-digest}, \texttt{reference-input} \\*
+$1\times 10^{-3}$ & 0--1 & 60 & 60 & 3 / 10 & 5.0$\cdot$10$^{-5}$ & \texttt{input-digest}, \texttt{reference-input} \\*
+$1\times 10^{-1}$ & 0--1 & 60 & 60 & 5 / 10 & 8.6$\cdot$10$^{-3}$ & \texttt{input-digest}, \texttt{reference-input}, \texttt{state-recompute} \\*
+0 (control) & 2--3 & 45 & 0 & 0 / 10 & --- & --- \\*
+$1\times 10^{-9}$ & 2--3 & 45 & 32 & 0 / 10 & --- & \texttt{input-digest}, \texttt{reference-input} \\*
+$1\times 10^{-6}$ & 2--3 & 45 & 45 & 1 / 10 & 2.5$\cdot$10$^{-5}$ & \texttt{input-digest}, \texttt{reference-input}, \texttt{identities} \\*
+$1\times 10^{-3}$ & 2--3 & 45 & 45 & 2 / 10 & 5.5$\cdot$10$^{-4}$ & \texttt{input-digest}, \texttt{reference-input}, \texttt{identities} \\*
+$1\times 10^{-1}$ & 2--3 & 45 & 45 & 5 / 10 & 1.1$\cdot$10$^{-2}$ & \texttt{input-digest}, \texttt{reference-input}, \texttt{identities} \\
+\end{xltabular}
+\endgroup
+
+
+\textit{And whether the routine gate stops it.} The two relations that catch this fault re-derive from the pinned statistics, and the aggregation gate as first released ran neither: on the spliced records of Table 3 it reported nothing, in 2.6 s, while \texttt{input-digest} alone reports every spliced row and reference in 0.4 s. The first review of this manuscript named that gap. The gate now runs \texttt{input-digest} whenever the statistics for the record's window are on disk, which the released package's are: on the same spliced records it refuses every perturbed rung---62 findings on the first pair and 47 on the second---and reports nothing at $\delta$ = 0. Section S10 holds the remaining measurements of E-S1: the column coverage of the relations, the per-operator counts, and the detections on the sibling records.
+
+
+\subsection{E-S2: execution guards and cost control}
+
+\textbf{Measured counts.} One optimizer step of the committed solver on the stand-in device executes 177 / 361 / 609 / 921 tapes at N = 8 / 12 / 16 / 20 (Table~S8)---1 + 2p$\cdot$[C(N,2) + 2N] in every case, and 177 also on \texttt{braket.\allowbreak{}local.\allowbreak{}qubit} at N = 8. The committed sampling path hands the device one tape with the angles frozen. \textbf{One step is measured and the loop is multiplied out}: the task count of the unguarded optimizer loop in Table 4 is that measured per-step count times the driver's 50 steps, plus the sampling call (50 $\times$ 177 + 177 = 9,027 at N = 8; 50 $\times$ 921 + 921 = 46,971 at N = 20). What is measured is the framework's decision, not a bill that anyone received.
+
+
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\setlength\LTleft{\fill}
+\setlength\LTright{\fill}
+\begin{xltabular}{\textwidth}{>{\hsize=1.111\hsize}Yr>{\hsize=1.138\hsize}Y>{\hsize=0.994\hsize}Y>{\hsize=1.014\hsize}Y>{\hsize=0.743\hsize}Y}
+\caption{Stage at which each misconfiguration stops, tasks billed, and list-price bill, under four guard configurations (cap = \$50 per QPU). Where a cell comes from: unmarked, the harness ran the committed code and counted what it did; $\ddagger$, observed on Amazon Braket; \S{}, counted as circuits and converted at one task per circuit; $\dagger$, the provider's documented behavior, not observed. A cell ending in ``---'' returns nothing usable, one ending in ``?'' a value but no gradient.}\label{tab:4} \\
+\toprule
+\textbf{Misconfiguration} & \textbf{N} & \textbf{none} & \textbf{cap only} & \textbf{structural} & \textbf{both} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{l}{\footnotesize Table~\ref{tab:4} (continued)}\\
+\toprule
+\textbf{Misconfiguration} & \textbf{N} & \textbf{none} & \textbf{cap only} & \textbf{structural} & \textbf{both} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+QPU as optimizer backend & 8 & \S{} submitted; 9,027 tasks; \textbf{\$74,924} & $\dagger$ service; 6 tasks; \$49.80; --- & \textbf{cli}; 0 tasks; \$0 & cli; 0; \$0 \\
+ & 20 & \S{} submitted; 46,971 tasks; \textbf{\$389,859} & $\dagger$ service; 6; \$49.80; --- & cli; 0; \$0 & cli; 0; \$0 \\
+Trainable angles at sampling, SV1 & 8 & $\ddagger$ submitted; 177 tasks; \$0.66 & $\ddagger$ submitted; 177; \$0.66 (\textbf{cap blind}) & $\ddagger$ \textbf{pre-submit}; 1 task & $\ddagger$ pre-submit; 1 \\
+ & 20 & \S{} submitted; 921; \$3.45 & \S{} submitted; 921; \$3.45 & pre-submit; 1 & pre-submit; 1 \\
+Trainable angles at sampling, IonQ & 8 & \S{} submitted; 177; \$1,469 & $\dagger$ service; 6; \$49.80; ? & pre-submit; 1; \$8.30 & pre-submit; 1; \$8.30 \\
+ & 20 & \S{} submitted; 921; \$7,644 & $\dagger$ service; 6; \$49.80; ? & pre-submit; 1; \$8.30 & pre-submit; 1; \$8.30 \\
+QPU as sampling backend, default shots & 8 & submitted; 1 task; \$80.30 & $\dagger$ \textbf{service; 0; \$0} & submitted; 1; \textbf{\$80.30} & $\dagger$ service; 0; \$0 \\
+Untagged run over the baseline & 8 & submitted; 2 tasks; \textbf{baseline overwritten} & submitted; 2; overwritten & \textbf{cli}; 0; baseline intact & cli; 0; intact \\
+\end{xltabular}
+\endgroup
+
+
+Structural guards and spending limits address different failure modes. The structural guards stop the two runs that would have been ruinous at the command line and before the call reaches a device, and they do so at every N, because they act on the configuration and not on a running total. The counterfactual bill of the unguarded optimizer loop extrapolates to \$74,924 at N = 8 and \$389,859 at N = 20---one measured step's circuit count times the driver's 50 steps, priced at the list rate, with nothing of either sum ever billed to anyone. The cap stops the same runs after six tasks of \$8.30 with nothing to show---the first gradient of the first step needs 177---which at \$49.80 is a cheap failure but a failure; and the cap is blind to the simulator fallback that actually occurred in this project (177 to 921 tasks, \$0.66 to \$3.45). Conversely, the one correctly built call with an expensive default (one IonQ sampling task at 1,000 shots) passes every structural guard, because nothing about it is structurally wrong. Only the cap refuses it. The untagged run costs two tasks and destroys the file that the paper reads; no cap sees it.
+
+
+\textbf{What the service confirmed.} On 16 September 2026, under PennyLane 0.45.1 and amazon-braket-pennylane-plugin 1.35.1, the N = 8 sampling QNode sent to SV1 with the optimizer's angles still marked trainable created \textbf{177 tasks in 672 s}, and the same QNode with frozen angles created \textbf{1 task in 4 s}; both returned a full 1,000 $\times$ 8 sample. Of the cap, one half is observed and one half still modeled: the request for a spending limit on SV1 was refused by the service (``Spending limits can not be created for simulator devices''), which is the row ``cap blind'' of Table 4; the rejection of an over-cap QPU task at creation could not be observed, because the device answered \texttt{OFFLINE} to every one of 336 queries over seven days. The \texttt{service} cells of Table 4 are therefore the provider's documented behavior, not an observation of ours.
+
+
+\textbf{The third kind of control, observed twice.} Deployed as documented, the account-level solution metered nothing that its own record shows: its task-logger function failed on import in every invocation that CloudWatch recorded for the first run---392 of 392, against the 400 tasks that run created---because a dependency tries to write a cache beside its source and that directory is read-only in the service's function runtime. The running-cost alarms stayed \texttt{INSUFFICIENT\_\allowbreak{}DATA}, no denial was attached, and 400 tasks (\$1.50 at list price) were created against a \$0.30 limit. With one environment variable added (Section S1.2) the control behaved as designed, and the measurement was repeated five times with the running cost reset between runs (Table 5). In every run the list-price total crossed \$0.30 at task 81 and the alarm fired 91--96 s later; the first \texttt{Access\allowbreak{}Denied\allowbreak{}Exception} came 7--146 s after the alarm, an interval that covers the alarm action attaching the deny policy and the eventually consistent propagation of it. The tasks created after the limit was crossed were \textbf{41--92 (median 47)}, after the alarm \textbf{6--56 (median 10)}, and after the first denial a further 1--5 slipped through before the denial held. The residue that the documentation calls ``a few'' is therefore, for a sequential loop at 3--4 s per task, about 47 tasks in the median and twice that in one run of five. The structural guards do not apply here at all: each of these calls is correctly built, and P2's refusals act on how a call is built, not on how many are made.
+
+
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\setlength\LTleft{\fill}
+\setlength\LTright{\fill}
+\begin{xltabular}{\textwidth}{Yllllll}
+\caption{Five repetitions of the account-level control, one column each (limit \$0.30; SV1 Bell circuit, 10 shots, \$0.00375 per task, sequential). Every cell is an observation on Amazon Braket; nothing here is modeled.}\label{tab:5} \\
+\toprule
+\textbf{Quantity} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{median} \\
+\midrule
+\endfirsthead
+\multicolumn{7}{l}{\footnotesize Table~\ref{tab:5} (continued)}\\
+\toprule
+\textbf{Quantity} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{median} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+Tasks created & 124 & 127 & 172 & 121 & 127 & 127 \\*
+Created past the limit & 44 & 47 & 92 & 41 & 47 & 47 \\*
+Limit $\rightarrow$ alarm & 96 s & 95 s & 94 s & 91 s & 94 s & 94 s \\*
+Created past the alarm & 6 & 10 & 56 & 6 & 11 & 10 \\*
+Alarm $\rightarrow$ first denial & 16 s & 14 s & 146 s & 7 s & 19 s & 16 s \\*
+Created past the first denial & 2 & 5 & 1 & 4 & 5 & 4 \\
+\end{xltabular}
+\endgroup
+
+
+\subsection{E-S4: the relations on a second record}
+
+The five committed arms, 2,100 rows, pass the control and the seven relations. On the first run they did not: answer-parse reported one row of one arm. Its picks were six tickers, collected by an earlier parser, where the current parser reads three, and the arm's summary counted 299 feasible answers of 300; re-parsed, it counts 300. The control passes that file. The file as first checked is kept and is replayed as a fourth historical record.
+
+
+\textit{Historical records.} The relaunch file is refused by both sides: by the control through key uniqueness, and by manifest, which reports 539 repeated rows over 839. The scores left by the earlier parser pass the control and fail score-recompute on 156 of the 300 rows. The capped file is flagged by the control and by score-recompute, but on five rows at its head whose scores are absent or belong to other picks. Its 45 cut answers carry no picks and no score, which is a consistent row, and no check reports them. Of the four files, the control therefore flags two and the relations four, and neither flags the cut answers.
+
+
+\textit{Injected faults.} The relations detect 11 of the 12 faults in all 20 seeds, and the control detects one, the repeated rows, through key uniqueness (Table 6). Of the 240 runs, 140 move a headline; the relations detect 120 of them and the control 20. Five relations are each the only check that detects some fault: score-recompute for an edited gap, aggregate for an edited summary cell, ledger for an edited count of kept calls, answer-parse for a text taken from another row, and profile-input for a profile table from another seed. In that last fault the scores and the summary are recomputed from the substituted table, the record agrees with itself, and only the relation that regenerates the table from its seed reports it; it is the second study's form of the fault of Table 3.
+
+
+The 20 headline-moving runs that nothing detects are one fault, the answers cut before the pick. A cut answer is stored as an answer without a pick, which a model can also give, and the record does not hold the reason an answer ended. The service returns that reason with every call; the driver did not store it.
+
+
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\setlength\LTleft{\fill}
+\setlength\LTright{\fill}
+\begin{xltabular}{\textwidth}{Yrrrrrrrrr}
+\caption{E-S4: runs detected, of 20 seeds, for each fault injected into one arm of the second study's record (300 rows). ``Moved'' is the number of runs in which a cell of the arm's summary changes; ``Control'' is the pandera schema of Section 4.3; the remaining columns are the seven relations in the order of that section. The first nine faults edit a finished record; the last three happen before the scorer and the summary run.}\label{tab:6} \\
+\toprule
+\textbf{Fault} & \textbf{Moved} & \textbf{Control} & \textbf{man.} & \textbf{prof.} & \textbf{parse} & \textbf{score} & \textbf{aggr.} & \textbf{ledger} & \textbf{launch.} \\
+\midrule
+\endfirsthead
+\multicolumn{10}{l}{\footnotesize Table~\ref{tab:6} (continued)}\\
+\toprule
+\textbf{Fault} & \textbf{Moved} & \textbf{Control} & \textbf{man.} & \textbf{prof.} & \textbf{parse} & \textbf{score} & \textbf{aggr.} & \textbf{ledger} & \textbf{launch.} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+picks swapped between two rows & 0 & 0 & 0 & 0 & 20 & 20 & 0 & 0 & 0 \\*
+two answers exchange profiles & 0 & 0 & 0 & 0 & 0 & 20 & 0 & 0 & 20 \\*
+gap edited ($\times$ 1.1) & 0 & 0 & 0 & 0 & 0 & 20 & 0 & 0 & 0 \\*
+optimal flag flipped & 20 & 0 & 0 & 0 & 0 & 20 & 20 & 0 & 0 \\*
+10 rows dropped & 20 & 0 & 20 & 0 & 0 & 0 & 20 & 20 & 0 \\*
+10 rows from the other arm & 20 & 0 & 0 & 0 & 0 & 20 & 20 & 0 & 0 \\*
+summary cell edited & 20 & 0 & 0 & 0 & 0 & 0 & 20 & 0 & 0 \\*
+ledger kept-calls edited & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 20 & 0 \\*
+text from another row & 0 & 0 & 0 & 0 & 20 & 0 & 0 & 0 & 0 \\*
+10 rows repeated & 20 & 20 & 20 & 0 & 0 & 0 & 0 & 20 & 20 \\*
+profile table of another seed & 20 & 0 & 0 & 20 & 0 & 0 & 0 & 0 & 0 \\*
+10 answers cut before the pick & 20 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+\end{xltabular}
+\endgroup
+
+
+\section{Limitations}
+
+The evaluation is of one platform on one cloud provider, by the platform's author; the guards are measured on one application family, and the relations on two records with one author. The faults and the mutation operators are ours; the held-out draw answers the objection that the relations were tuned to one draw but not that the operators select the faults that they are good at; and the QPU half of the cap is documented instead of observed. No one outside the project has run the package, so no independent reproduction has yet been performed.
+
+
+The relations bind the record, not the code that writes it. Of the seven defects of the numerical study, three are held by a relation now, one of those by a diagnostic clause, and four by none (Section S13). Nine further gaps in the platform were found while writing this paper, by four instruments, and none of them by a relation firing (Section S14). Fault injection against a stored record cannot find a fault in the writer.
+
+
+P2 is preventive: it does not detect a loop of correct calls, and the account-level control that does was measured five times, on one provider's sample deployment, at one submission rate, and its residue varied twofold between runs. The dollar figures are list prices of August 2026 applied to counts, and a reader a year on should re-price the counts.
+
+
+\textit{What costs more as the problem grows.} Every check is linear in rows, so the number of runs is not what bounds the relations. What scales with the \textit{problem} is what some of them compare against. Comparing stored values across tables costs seconds at any N; building the reference table enumerates the feasible set, C(N, K); reading the artifacts walks the stored probabilities over that set; and re-simulating the state is the experiment itself. A reader working at a size where enumeration is out of reach keeps the first kind and the digest and loses the reference comparisons, the artifact walk, and state-batch with them---a weaker record, not because the relations fail but because the objects that they compare stop existing. We have not measured that regime.
+
+
+One limit of P1 is not ours to remove here. A record is bound to its inputs by a digest of those inputs, which lets a reader detect a mix-up but not re-derive the inputs: the price snapshots behind the derived statistics are third-party data that the package may not redistribute.
+
+
+\section{Conclusion}
+
+What a check can settle is set by the extent of the record that it reads and by what it declares about it. Among the 52 random mutations that changed a reported number, the declarative control detected 49, whereas the 13 relations detected 51; across the rest of the table, most of the relations' margin consists of expectations that the control did not declare, while the remainder is what the control cannot read, the pinned inputs and the per-run artifacts. A record re-run from a revised input is internally consistent, moves reported numbers, and passes every expectation over the table; that is the fault that the project encountered, and it makes the case for checking stated relations across records instead of reading a plausible aggregate as evidence that the experiment supporting it is intact. Relations written the same way for a second record detected 11 of its 12 injected faults and one stale row in the record as committed, under the author of the first; whether the design holds for a record whose faults its author has not met remains to be tested.
+
+
+Two limits of cost control were measured instead of assumed. Freezing the sampling angles prevents the circuit expansion that turned one observed SV1 call into 177 tasks; the account-level control limits continued submissions, and a corrected deployment of the provider's sample nevertheless admitted 41 to 92 tasks past its threshold in five sequential trials. Deployed as documented, the same sample recorded no task cost while 400 tasks ran. Per-device spending limits do not cover the simulator on which the project's expansion occurred.
+
+
+Future work should extend fault injection to the execution and persistence paths---interrupted writes, aggregation gates, and conditions for resumption---which mutations of a stored record cannot expose.
+
+
+\backmatter
+\bmhead{Supplementary information}
+
+Online Resource 1 is the supplement: the infrastructure, the task ledger, the commands that each table came from, and the cloud spend (Sections S1--S8); the 13 relations in full (S9); the further design and results of E-S1 and E-S2 (S10, S11); the reconstruction of the package (S12); the implementation defects (S13); and the gaps found while writing (S14).
+
+
+\bmhead{Acknowledgements}
+
+The author used Claude (Anthropic), accessed through the Claude Code command-line interface, to assist with initial drafts of code and prose, generation of the tables and figures from committed result files, and checks of numerical statements against those files. The author formulated the research questions, designed the study, reviewed and revised the AI-assisted code and text, and interpreted the results. The author takes responsibility for the final manuscript and accompanying artifacts.
+
+
+\section*{Statements and Declarations}
+
+\textbf{Funding.} This work received no specific grant from any funding agency.
+
+
+\textbf{Competing interests.} The author has no competing interests to declare that are relevant to the content of this article.
+
+
+\textbf{Ethics approval and consent.} Not applicable. The study involves no human participants, human data, or animals; the investor profiles of the second study are sampled from a seeded design.
+
+
+\textbf{Author contributions.} The sole author is responsible for all parts of the work.
+
+
+\bmhead{Data and code availability}
+
+The code, the evaluation results and the commands that rebuild them are in one package, release \texttt{v1.3} ({\urlstyle{rm}\url{https://github.com/tobitaQ/qaoa-portfolio-penalty-benchmark}}, tag \texttt{v1.3}, commit \texttt{8670495}); \texttt{v1.2} (commit \texttt{cdf72a9}, doi:10.5281/zenodo.24032941) is the release that E-S3 reconstructs at three levels and the one that the numerical study names. The package holds the platform, the harnesses, the pandera control, their tests, the result files behind every table, and a checker that binds each table cell to one of them (Section S3). Two inputs are not in it: the per-run artifacts (about 100 MB for the 2,565-run cross), which the Zenodo deposit of \cite{ref1} carries, and the price snapshots behind the derived statistics, which are third-party data that the package may not redistribute. E-S4 was run after \texttt{v1.3}: its harness, its two result files, and the record that it reads are in \texttt{v1.4}, which adds them to \texttt{v1.3}. The cloud spend of this paper is \$4.69 and the project's on Amazon Braket to date \$42.59; Table~S3 itemizes both.
+
+
+\begin{thebibliography}{99}
+\bibitem{ref1} Tobita H (2026) Feasibility without preference: what the quantum approximate optimization algorithm contributes at a dominant penalty weight. Manuscript and reproduction package, version 1.2. Zenodo. {\urlstyle{rm}\url{https://doi.org/10.5281/zenodo.24032941}}
+\bibitem{ref2} Weder B, Barzen J, Leymann F, Salm M, Wild K (2021) QProv: A provenance system for quantum computing. IET Quantum Communication 2(4). {\urlstyle{rm}\url{https://doi.org/10.1049/qtc2.12012}}
+\bibitem{ref3} Gamage M, Kinanen O, Muff J, Stirbu V (2025) Enhancing quantum software development process with experiment tracking. arXiv:2507.06990
+\bibitem{ref4} Stirbu V, Meijer-van de Griend A (2026) Observing the quantum compiler through automatic experiment tracking for Qiskit. arXiv:2608.05041
+\bibitem{ref5} Peltonen J, Stirbu V, Mikkonen T, Pautasso C (2026) Toward standardized quantum provenance: A cross-provider analysis, unified API, and reference prototype. arXiv:2608.08272
+\bibitem{ref6} Gierisch V, Mauerer W (2025) QEF: Reproducible and exploratory quantum software experiments. arXiv:2511.04563
+\bibitem{ref7} Teegarden D, Casey A, Serpa FG, Becker P, Brahme A, Kataria S, Lopata P (2026) Three months in the life of cloud quantum computing. arXiv:2601.09943
+\bibitem{ref8} Zaharia M et al (2018) Accelerating the machine learning lifecycle with MLflow. IEEE Data Eng Bull 41(4):39--45. {\urlstyle{rm}\url{http://sites.computer.org/debull/A18dec/p39.pdf}}
+\bibitem{ref9} Alvaro P, Rosen J, Hellerstein JM (2015) Lineage-driven fault injection. In: Proc. ACM SIGMOD. {\urlstyle{rm}\url{https://doi.org/10.1145/2723372.2723711}}
+\bibitem{ref10} Schelter S, Lange D, Schmidt P, Celikel M, Biessmann F, Grafberger A (2018) Automating large-scale data quality verification. Proc VLDB Endow 11(12):1781--1794. {\urlstyle{rm}\url{https://doi.org/10.14778/3229863.3229867}}
+\bibitem{ref11} Bantilan N (2020) pandera: Statistical data validation of pandas dataframes. In: Proc. 19th Python in Science Conf. (SciPy), pp 116--124. {\urlstyle{rm}\url{https://doi.org/10.25080/Majora-342d178e-010}}
+\bibitem{ref12} Great Expectations (2026) \texttt{great-\allowbreak{}expectations/\allowbreak{}great\_\allowbreak{}expectations}, software; the repository now lives at \texttt{fivetran/\allowbreak{}great\_\allowbreak{}expectations}, to which the original address redirects. {\urlstyle{rm}\url{https://github.com/fivetran/great_expectations}}. Accessed 11 Nov 2026
+\bibitem{ref13} Kanewala U, Bieman JM (2014) Testing scientific software: A systematic literature review. Inf Softw Technol 56(10):1219--1232. {\urlstyle{rm}\url{https://doi.org/10.1016/j.infsof.2014.05.006}}
+\bibitem{ref14} M\"{o}lder F et al (2021) Sustainable data analysis with Snakemake. F1000Research 10:33. {\urlstyle{rm}\url{https://doi.org/10.12688/f1000research.29032.2}}
+\bibitem{ref15} Iterative (2026) \texttt{iterative/dvc} --- Data Version Control, software. {\urlstyle{rm}\url{https://dvc.org}}. Accessed 9 Nov 2026
+\bibitem{ref16} K\"{o}ster D, Franz M, Zec B, Hoess N, Ramsauer R, Mauerer W (2026) Works on my QPU: Reproducibility in quantum computing research. arXiv:2607.08348
+\bibitem{ref17} Mauerer W, Scherzinger S (2022) 1-2-3 reproducibility for quantum software experiments. In: Proc. IEEE Int. Conf. Software Analysis, Evolution and Reengineering (SANER). {\urlstyle{rm}\url{https://doi.org/10.1109/SANER53432.2022.00148}}
+\bibitem{ref18} Ye B, Liang P, Tavassoli Sabzevari M, Khan AA (2026) Auditing empirical comparisons in quantum software. arXiv:2607.00516v1. Later versions carry the title ``When 'A beats B' needs evidence: ClaimStab-QC for auditing comparative claims in quantum software'' (v4, 6 Nov 2026); the figures quoted here are v1's
+\bibitem{ref19} Amazon Web Services (2026) Cost tracking and saving: Setting spending limits for Amazon Braket QPUs. Amazon Braket Developer Guide, accessed 11 Nov 2026 (the ``Spending limits'' page read on 27 Sep 2026 has since moved there), and \texttt{Create\allowbreak{}Spending\allowbreak{}Limit}, Amazon Braket API Reference, accessed 27 Sep 2026; announced on the AWS Quantum Technologies Blog, 21 Nov 2025. The refusal for a simulator device quoted in Section 5.2 is this project's own observation of the API. {\urlstyle{rm}\url{https://docs.aws.amazon.com/braket/latest/developerguide/braket-pricing.html}} {\urlstyle{rm}\url{https://docs.aws.amazon.com/braket/latest/APIReference/API_CreateSpendingLimit.html}}
+\bibitem{ref20} Amazon Web Services (2026) Managing your costs with AWS Budgets. Documentation. {\urlstyle{rm}\url{https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html}}. Accessed 27 Sep 2026
+\bibitem{ref21} Amazon Web Services (2026) \texttt{aws-\allowbreak{}samples/\allowbreak{}cost-\allowbreak{}control-\allowbreak{}for-\allowbreak{}amazon-\allowbreak{}braket}, commit \texttt{19eaad6}: EventBridge task-state events, Lambda, DynamoDB, CloudWatch and an IAM deny on \texttt{braket:\allowbreak{}Create\allowbreak{}Quantum\allowbreak{}Task} (announced on the AWS Quantum Technologies Blog, 31 May 2023). The deployment measured in Section 5.2 is of that commit. {\urlstyle{rm}\url{https://github.com/aws-samples/cost-control-for-amazon-braket}}. Accessed 27 Sep 2026
+\bibitem{ref22} Bergholm V et al (2018) PennyLane: Automatic differentiation of hybrid quantum-classical computations. arXiv:1811.04968
+\bibitem{ref23} Amazon Web Services (2026) Amazon Braket pricing: IonQ Forte \$0.30 per task and \$0.08 per shot; on-demand simulators \$0.075 per minute with a minimum billing duration of 3 seconds. The same prices were billed to this project in August 2026. {\urlstyle{rm}\url{https://aws.amazon.com/braket/pricing/}}. Accessed 9 Nov 2026
+\end{thebibliography}
+\end{document}

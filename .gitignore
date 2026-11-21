@@ -233,6 +233,29 @@ experiments/*/results/*
 !experiments/*/results/a3_*.csv
 !experiments/*/results/README.md
 
+# K5's model outputs are not regenerable: the provider withdrew one of the three
+# models two months after the study ran. The worksheet carries the author's
+# reading of them, which is the evidence for Section 6.7.
+!experiments/*/results/k5_outputs.jsonl
+!experiments/*/results/k5_reading_worksheet.md
+!experiments/*/results/k5_summary.csv
+!experiments/*/results/k5_against_template.csv
+# The four device tasks scored, and which of them a card was built from.
+!experiments/*/results/a2_hardware_cards.csv
+
+# E2's arms: the answers, the per-arm tables Table 3 reads, and the spend ledger
+# Section 4.5 is computed from. The jsonl files are the model's own words, which
+# no re-run reproduces, and one of the five arms used Sonnet 4.5, which Bedrock
+# now lists as Legacy with an end of life in 2027.
+!experiments/*/results/e2_*.csv
+!experiments/*/results/e2_*.jsonl
+!experiments/*/results/model_spend.csv
+# The two discarded E2 runs are the evidence for the billed-versus-reported
+# difference Section 4.5 states: the relaunched arm's 839 rows, and the arm
+# the output cap truncated.
+!experiments/*/results/e2_llm_*.jsonl.duplicated
+!experiments/*/results/e2_llm_*.jsonl.cap1500
+
 # Jupyter出力（センシティブなデータや大容量セルを含む可能性）
 notebooks/*.ipynb
 

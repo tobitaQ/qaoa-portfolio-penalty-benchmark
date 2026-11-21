@@ -51,6 +51,7 @@ Two stacks, region-pinned to \texttt{us-east-1} (Braket has no endpoint in the p
 \textbf{Kind} & \textbf{Control} & \textbf{Scope} & \textbf{When it acts} & \textbf{Observed here} \\
 \midrule
 \endfirsthead
+\multicolumn{5}{l}{\footnotesize Table~\ref{tab:1} (continued)}\\
 \toprule
 \textbf{Kind} & \textbf{Control} & \textbf{Scope} & \textbf{When it acts} & \textbf{Observed here} \\
 \midrule
@@ -68,7 +69,7 @@ client, not a charge control & \texttt{poll\_\allowbreak{}timeout\_\allowbreak{}
 
 \subsection{The cost-control deployment}
 
-Upstream commit \texttt{19eaad6} of \texttt{aws-\allowbreak{}samples/\allowbreak{}cost-\allowbreak{}control-\allowbreak{}for-\allowbreak{}amazon-\allowbreak{}braket}, deployed 2026-09-17 in \texttt{us-east-1} only with a \$0.30 monthly and \$3 all-time limit and the denial targeted at the project's IAM user, then destroyed. Three changes, kept as a patch in the repository (\texttt{cdk/\allowbreak{}cost\_\allowbreak{}control\_\allowbreak{}patch/\allowbreak{}}): Lambda images built for x86\_64 rather than arm64 (the build host has no arm64 emulation); \texttt{NUMBA\_\allowbreak{}CACHE\_\allowbreak{}DIR=/\allowbreak{}tmp/\allowbreak{}numba} on the task-logger function, without which the function fails on import; and, for the repetitions only, the monthly alarm's evaluation window shortened from 24 h to 5 min so that a cleared running cost lets the alarm return to OK between runs (\texttt{datapoints\_\allowbreak{}to\_\allowbreak{}alarm} stays 1, so the latency to ALARM is unchanged). Between runs the denial was detached by hand --- the sample detaches only on a transition to OK --- and the running-cost table emptied. The stacks create an EventBridge bus and two rules, five Lambda functions, two DynamoDB tables, seven CloudWatch alarms, a dashboard, an SNS topic and one managed policy (\texttt{Deny braket:\allowbreak{}Create\allowbreak{}Quantum\allowbreak{}Task}). Destroying them requires detaching that policy from the controlled identities first and deleting the event-bus stack last.
+Upstream commit \texttt{19eaad6} of \texttt{aws-\allowbreak{}samples/\allowbreak{}cost-\allowbreak{}control-\allowbreak{}for-\allowbreak{}amazon-\allowbreak{}braket}, deployed 2026-09-17 in \texttt{us-east-1} only with a \$0.30 monthly and \$3 all-time limit and the denial targeted at the project's IAM user, then destroyed. Three changes, kept as a patch in the repository (\texttt{cdk/\allowbreak{}cost\_\allowbreak{}control\_\allowbreak{}patch/\allowbreak{}}): Lambda images built for x86\_64 instead of arm64 (the build host has no arm64 emulation); \texttt{NUMBA\_\allowbreak{}CACHE\_\allowbreak{}DIR=/\allowbreak{}tmp/\allowbreak{}numba} on the task-logger function, without which the function fails on import; and, for the repetitions only, the monthly alarm's evaluation window shortened from 24 h to 5 min so that a cleared running cost lets the alarm return to OK between runs (\texttt{datapoints\_\allowbreak{}to\_\allowbreak{}alarm} stays 1, so the latency to ALARM is unchanged). Between runs the denial was detached by hand---the sample detaches only on a transition to OK---and the running-cost table emptied. The stacks create an EventBridge bus and two rules, five Lambda functions, two DynamoDB tables, seven CloudWatch alarms, a dashboard, an SNS topic and one managed policy (\texttt{Deny braket:\allowbreak{}Create\allowbreak{}Quantum\allowbreak{}Task}). Destroying them requires detaching that policy from the controlled identities first and deleting the event-bus stack last.
 
 
 \section{The task ledger}
@@ -84,7 +85,7 @@ These are the commands the tables came from, with what each took in wall-clock. 
 \begin{small}\begin{verbatim}
 # ~12 min, CPU
 python -m experiments.system_paper.es1_fault_injection
-# ~25 min: the same thirteen checks on the five committed clean records
+# ~25 min: the same 13 checks on the five committed clean records
 python -m experiments.system_paper.es1_fault_injection --clean-records
 # ~2.5 h: column coverage (133 columns) + 300 random mutations
 # (both need the per-run artifacts: e1_runs*.npz, about 100 MB, from the Zenodo deposit
@@ -128,10 +129,13 @@ python -m experiments.system_paper.es1_pandera_mutations --faults 300 --seed 7 \
 python -m experiments.system_paper.es1_pandera_compare --record _e5
 python -m experiments.system_paper.es1_pandera_mutations --record _e5 --faults 300 \
     --seed 2026 --expect-tag _e5 --tag _e5
+# under 1 min: Table 13, the seven relations and their control on the second study's record
+# (calls no model; needs requirements-control.txt)
+python -m experiments.system_paper.es4_second_study
 python -m pytest -q tests/test_es1_fault_injection.py tests/test_es1_random_faults.py \
     tests/test_es2_guard_stages.py tests/test_es2_cost_control_aggregate.py \
     tests/test_es3_reconstruction.py tests/test_run_status.py \
-    tests/test_es1_pandera_control.py
+    tests/test_es1_pandera_control.py tests/test_es4_second_study.py
 
 # The two that bill. Each creates tasks in the account whose credentials it finds, and the
 # first also creates a $1.00 spending limit on IonQ Forte-1. Nothing above needs either.
@@ -158,6 +162,7 @@ The column coverage of Section 5.1 of the main text was scanned three times, bec
 \textbf{Pass} & \textbf{Checks} & \textbf{Covered} & \textbf{Covered by \texttt{identities} alone} \\
 \midrule
 \endfirsthead
+\multicolumn{4}{l}{\footnotesize Table~\ref{tab:2} (continued)}\\
 \toprule
 \textbf{Pass} & \textbf{Checks} & \textbf{Covered} & \textbf{Covered by \texttt{identities} alone} \\
 \midrule
@@ -174,7 +179,7 @@ The column coverage of Section 5.1 of the main text was scanned three times, bec
 
 \section{Secondary analysis from the record}
 
-A record bound to its inputs (P1) has a use the three evaluations do not measure: it answers questions that were not asked when it was written. Two such questions arose while planning the work that follows this paper --- whether a stored portfolio survives a change of market window, risk aversion, cardinality or universe, and what a second, sector-level constraint does to the problem of \cite{ref1} --- and both were settled from the committed record alone, in minutes of CPU, with no quantum run and no cloud task, because the record carries the best feasible portfolio of every run, the stored final state, and the enumerated feasible set of every instance. The answers are about portfolios and belong to the studies they re-scoped, not here. What belongs here is their cost and their check. Both were checked the way Section 4.1 checks the record: re-scoring the stored portfolios under \textit{unchanged} conditions reproduced the recorded $g_{F}$, rank and f on all 826 rows with no mismatch; the enumerated objective agreed with every stored feasible-set value to 2$\cdot$10$^{-16}$; and the single-constraint critical weight recomputed by the new code equalled the reference file's on all 30 instances. The scripts and their result files are in the package (\texttt{experiments/\allowbreak{}a1\_\allowbreak{}reuse/\allowbreak{}}, \texttt{experiments/\allowbreak{}a3\_\allowbreak{}constraints/\allowbreak{}}). Two studies were re-scoped in minutes, because every run was already bound to its inputs and to an exact reference, and the re-scoring could be checked against values the record already held.
+A record bound to its inputs (P1) has a use the three evaluations do not measure: it answers questions that were not asked when it was written. Two such questions arose while planning the work that follows this paper---whether a stored portfolio survives a change of market window, risk aversion, cardinality or universe, and what a second, sector-level constraint does to the problem of \cite{ref1}---and both were settled from the committed record alone, in minutes of CPU, with no quantum run and no cloud task, because the record carries the best feasible portfolio of every run, the stored final state, and the enumerated feasible set of every instance. The answers are about portfolios and belong to the studies they re-scoped, not here. What belongs here is their cost and their check. Both were checked the way Section 4.1 checks the record: re-scoring the stored portfolios under \textit{unchanged} conditions reproduced the recorded $g_{F}$, rank and f on all 826 rows with no mismatch; the enumerated objective agreed with every stored feasible-set value to 2$\cdot$10$^{-16}$; and the single-constraint critical weight recomputed by the new code equalled the reference file's on all 30 instances. The scripts and their result files are in the package (\texttt{experiments/\allowbreak{}a1\_\allowbreak{}reuse/\allowbreak{}}, \texttt{experiments/\allowbreak{}a3\_\allowbreak{}constraints/\allowbreak{}}). Two studies were re-scoped in minutes, because every run was already bound to its inputs and to an exact reference, and the re-scoring could be checked against values the record already held.
 
 
 \section{The cloud spend}
@@ -185,11 +190,12 @@ A record bound to its inputs (P1) has a use the three evaluations do not measure
 \setlength\LTleft{\fill}
 \setlength\LTright{\fill}
 \begin{xltabular}{\textwidth}{Yll}
-\caption{Cloud tasks paid for, by what they were paid for. Each cost is the row's task count at SV1's \$0.00375 per task --- the three-second minimum --- rounded to the cent, and \textit{this paper}'s total is the sum of those rounded figures; the rounded sum of 1,249 tasks is \$4.68. The last two rows are the provider's billing console and are not derived from a count.}\label{tab:3} \\
+\caption{Cloud tasks paid for, by what they were paid for. Each cost is the row's task count at SV1's \$0.00375 per task---the three-second minimum---rounded to the cent, and \textit{this paper}'s total is the sum of those rounded figures; the rounded sum of 1,249 tasks is \$4.68. The last two rows are the provider's billing console and are not derived from a count.}\label{tab:3} \\
 \toprule
 \textbf{What} & \textbf{Tasks} & \textbf{Cost} \\
 \midrule
 \endfirsthead
+\multicolumn{3}{l}{\footnotesize Table~\ref{tab:3} (continued)}\\
 \toprule
 \textbf{What} & \textbf{Tasks} & \textbf{Cost} \\
 \midrule
@@ -216,14 +222,15 @@ The figure draws the N = 8 cells of Table 8 of the main text: the stage at which
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_guard_stages.pdf}
-\caption{Where each misconfiguration stops under the four guard configurations (N = 8, list prices). Nothing is carried by colour: the marker's shape is the guard configuration and its fill the outcome --- open for nothing wasted, grey for a correct call with a costly default, solid for wasted spend or the baseline file lost. Provenance marks as in Table 8 of the main text: $\ddagger$ observed on Amazon Braket, \S{} counted as circuits and converted at one task per circuit, $\dagger$ the provider's documented behaviour; t = tasks.}
+\Description{Where each misconfiguration stops under the four guard configurations (N = 8, list prices).}
+\caption{Where each misconfiguration stops under the four guard configurations (N = 8, list prices). Nothing is carried by color: the marker's shape is the guard configuration and its fill the outcome---open for nothing wasted, grey for a correct call with a costly default, solid for wasted spend or the baseline file lost. Provenance marks as in Table 8 of the main text: $\ddagger$ observed on Amazon Braket, \S{} counted as circuits and converted at one task per circuit, $\dagger$ the provider's documented behaviour; t = tasks.}
 \label{fig:1}
 \end{figure}
 
 
 \section{Detection by the magnitude of a perturbation}
 
-Section 5.1 of the main text states the relations' detection rate by the size of the perturbation. Table~S4 gives the counts behind it, for both draws, over every operator that perturbs a value --- a run-table cell, a reference cell, an artifact element or a derived statistic; a count can only move by $\pm$1, and those are the first row.
+Section 5.1 of the main text states the relations' detection rate by the size of the perturbation. Table~S4 gives the counts behind it, for both draws, over every operator that perturbs a value---a run-table cell, a reference cell, an artifact element or a derived statistic; a count can only move by $\pm$1, and those are the first row.
 
 
 
@@ -237,6 +244,7 @@ Section 5.1 of the main text states the relations' detection rate by the size of
 \textbf{Magnitude} & \textbf{Main draw: n} & \textbf{Main draw: detected} & \textbf{Held-out: n} & \textbf{Held-out: detected} \\
 \midrule
 \endfirsthead
+\multicolumn{5}{l}{\footnotesize Table~\ref{tab:4} (continued)}\\
 \toprule
 \textbf{Magnitude} & \textbf{Main draw: n} & \textbf{Main draw: detected} & \textbf{Held-out: n} & \textbf{Held-out: detected} \\
 \midrule

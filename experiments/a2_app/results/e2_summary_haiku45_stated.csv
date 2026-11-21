@@ -1,0 +1,2 @@
+model,profiles,feasible,optimal,within_tau,regret_median,regret_q90,rank_median,overlap_median,distinct_picks,risk_share_g_F,risk_share_pick_return,risk_share_pick_vol,cv_r2_g_F,cv_r2_pick_return,cv_r2_pick_vol,distinct_picks_per_risk_level_mean
+haiku45,600,600,30,135,0.0878687395180679,0.43918154429582323,6.0,2.0,8,0.8745964701721146,0.6067581791529884,0.6633549052400097,0.7953848029061603,0.5015097572381769,0.5300644627087582,4.0

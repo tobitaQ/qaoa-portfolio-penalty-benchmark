@@ -58,6 +58,8 @@ SOURCES = {
     10: ("paper02_es3_steps.csv", "paper02_es3_steps_v12.csv"),
     11: ("paper02_es3_column_agreement.csv",),
     12: ("paper02_level1_machines.csv",),
+    13: ("paper02_es4_injection_summary.csv",),
+    "5.4": ("paper02_es4_second_study.csv", "paper02_es4_injection_summary.csv"),
     "S4": ("paper02_es1_random_faults.csv", "paper02_es1_random_faults_heldout.csv"),
     "S3": ("paper02_es2_cloud_observation.csv", "paper02_es2_cost_control_tasks_as_deployed.csv",
          "paper02_es2_cost_control_tasks_run1.csv", "paper02_es2_cost_control_tasks_run2.csv",
@@ -315,7 +317,7 @@ _mv = _both[_both.headline_numbers_moved > 0]
 chks(4, "lead: headline-moving mutations, both draws", [int(x) for x in m.groups()] if m else "(absent)",
      [len(_both), len(_mv), int((_mv.detected == "yes").sum()), int((_mv.detected_by_declarative == "yes").sum())])
 m = re.search(r"of the (\d+) mutations that edit the run or reference table, the relations catch (\d+) and the "
-              r"control (\d+), and Table \d+ says where the difference comes from — (\d+) of it from clauses "
+              r"control (\d+), and Table \d+ says where the difference comes from—(\d+) of it from clauses "
               r".*? (\d+) from recomputing portfolio metrics .*? and (\d+) from comparing", FLAT)
 chks(5, "lead: inside-the-table decomposition", [int(x) for x in m.groups()] if m else "(absent)",
      [len(_inn), _in[3], _ctrl[1], _in[0] - _ctrl[1], _in[1] - _in[0], _in[2] - _in[1]])
@@ -327,13 +329,9 @@ m = re.search(r"adds one injected fault and (\d+) of the (\d+) mutations outside
 chks(5, "buys: digest and artifacts outside the table", [int(x) for x in m.groups()] if m else "(absent)",
      [_outt[1], len(_out), _outt[2] - _outt[1]])
 chks(5, "buys: tiers add one fault then the last", [_fault_t[1] - _fault_t[0], _fault_t[2] - _fault_t[1]], [1, 1])
-m = re.search(r"T1 alone — the same two files the control reads — detects (\d+) where the control detects (\d+)", FLAT)
+m = re.search(r"T1 alone—the same two files the control reads—detects (\d+) where the control detects (\d+)", FLAT)
 chks(5, "buys: T1 against the control inside the table", [int(x) for x in m.groups()] if m else "(absent)", [_in[0], _ctrl[1]])
 chk(5, "T4 adds nothing to T3", float(_in[3] + _outt[3] + _fault_t[3]), float(_in[2] + _outt[2] + _fault_t[2]))
-m = re.search(r"they catch (\d+) where the relations catch (\d+), and most of that difference", FLAT)
-chks(7, "conclusion: inside the table", [int(x) for x in m.groups()] if m else "(absent)", [_ctrl[1], _in[3]])
-m = re.search(r"where the relations catch (\d+), and none of two instance pairs", FLAT)
-chks(7, "conclusion: outside the table", [int(x) for x in m.groups()] if m else "(absent)", [_outt[3]])
 chk(5, "abstract: about twice as many inside the table", 2.0, _in[3] / _ctrl[1], 0.15)
 chk(4, "lead: control catches none outside the table", 0.0, float((_out.detected_by_declarative == "yes").sum()))
 
@@ -356,8 +354,8 @@ _SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 # quotes, per pair, the rows off at 1e-3 and 1e-1 and the largest gaps at 1e-3.
 _rs = pd.read_csv(R / "paper02_es1_input_rerun_recompute.csv")
 def _rs_at(ladder, delta): return _rs[(_rs.ladder == ladder) & ((_rs.delta - delta).abs() < 1e-15)].iloc[0]
-_m = re.search(r"finds the perturbation from 1e-3 in both pairs — (\d+) of (\d+) and (\d+) of (\d+) rows off by up to "
-               r"(\d\.\d)·10⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]) and (\d\.\d)·10⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]) against the relation's 10⁻⁵ tolerance — and on "
+_m = re.search(r"finds the perturbation from 1e-3 in both pairs—(\d+) of (\d+) and (\d+) of (\d+) rows off by up to "
+               r"(\d\.\d)·10⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]) and (\d\.\d)·10⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]) against the relation's 10⁻⁵ tolerance—and on "
                r"(\d+) of (\d+) and (\d+) of (\d+) rows at 1e-1", FLAT)
 if _m:
     g = _m.groups()
@@ -374,6 +372,15 @@ if _m:
     chk(6, "full re-simulation silent below 1e-3", 0.0, float(_rs[_rs.delta < 1e-3].rows_off.sum()))
 else:
     chks(6, "full re-simulation sentence", "(absent from prose)", ["3/60", "6/45"])
+
+# The untagged run's price in Section 5.2 is its task count times the SV1 minimum.
+_m = re.search(r"costs two tasks \(\$(\d\.\d+) at list price\)", FLAT)
+chk(8, "untagged run: two tasks at the SV1 minimum", float(_m.group(1)) if _m else -1.0, 2 * 3.0 / 60 * 0.075, 0.0001)
+
+m = re.search(r"Among the (\d+) random mutations that changed a reported number, the declarative control detected "
+              r"(\d+), whereas the 13 relations detected (\d+)", FLAT)
+chks(7, "conclusion: headline-moving mutations", [int(x) for x in m.groups()] if m else "(absent)",
+     [len(_mv), int((_mv.detected_by_declarative == "yes").sum()), int((_mv.detected == "yes").sum())])
 
 # The two sibling records the faults and mutations were repeated on. Every
 # number of that paragraph is read out of the tagged result files.
@@ -413,7 +420,7 @@ def _sib(rec):
     return out
 _e5, _lb = _sib("_e5"), _sib("_e3_lbfgs")
 chks(3, "siblings: ten of ten, same first relation, same eight by the control",
-     [10, 10, True, True, 8, 8] if re.search(r"the ten faults are detected ten of ten, each by the "
+     [10, 10, True, True, 8, 8] if re.search(r"the 10 faults are detected 10 of 10, each by the "
                                             r"same first relation as on the main record; the declarative "
                                             r"control catches the same eight", FLAT) else "(absent)",
      [_e5["faults"], _lb["faults"], _e5["same_first"], _lb["same_first"], _e5["decl"], _lb["decl"]])
@@ -426,7 +433,7 @@ chks(4, "siblings: detected counts and rates",
      [int(x) for x in m.groups()] if m else "(absent)",
      [_e5["n"], _e5["detected"], *_e5["rates"], _lb["detected"], *_lb["rates"]])
 m = re.search(r"Of the (\d+) E5 mutations that move a headline number the relations catch (\d+) and "
-              r"the control (\d+); of the arm's (\d+), (\d+) and (\d+)", FLAT)
+              r"the control (\d+); of the arm's (\d+), (\d+),? and (\d+)", FLAT)
 chks(4, "siblings: headline-moving mutations",
      [int(x) for x in m.groups()] if m else "(absent)", _e5["moved"] + _lb["moved"])
 m = re.search(r"Of the (\d+) that reach outside the table, in each record, the relations catch (\d+) "
@@ -437,9 +444,9 @@ chks(4, "siblings: outside the table",
 chks(4, "siblings: control catches none outside, both arms", [0, 0],
      [_e5["outside"][2], _lb["outside"][2]])
 chk(4, "siblings: outside counts equal across arms", float(_e5["outside"][0]), float(_lb["outside"][0]))
-m = re.search(r"the tiers of Table \d+ detect (\w+), (\w+), (\w+) and (\w+) of the faults on both; "
-              r"inside the run table (\d+), (\d+), (\d+) and (\d+) of (\d+) on E5 and (\d+), (\d+), (\d+) and (\d+) of (\d+) on the arm; "
-              r"outside it (\w+), (\d+), (\d+) and (\d+) on E5 and (\w+), (\d+), (\d+) and (\d+) on the arm", FLAT)
+m = re.search(r"the tiers of Table \d+ detect (\w+), (\w+), (\w+),? and (\w+) of the faults on both; "
+              r"inside the run table (\d+), (\d+), (\d+),? and (\d+) of (\d+) on E5 and (\d+), (\d+), (\d+),? and (\d+) of (\d+) on the arm; "
+              r"outside it (\w+), (\d+), (\d+),? and (\d+) on E5 and (\w+), (\d+), (\d+),? and (\d+) on the arm", FLAT)
 def _tier_sum(rec, pop):
     tr = pd.read_csv(R / f"paper02_es1_tiers{rec}.csv")
     a = tr[tr.population == f"mutations, main draw, {pop}"].sort_values("tier")
@@ -499,7 +506,16 @@ _pert, _ctrl = _g[_g.delta > 0], _g[_g.delta == 0]
 chk(6, "gate refuses every perturbed rung", 1.0, 1.0 if (_pert.gate_refuses == "yes").all() else 0.0)
 chk(6, "gate silent at delta = 0", 0.0, float(_ctrl.gate_findings.sum()))
 chk(6, "gate warnings", 0.0, float(_g.gate_warnings.sum()))
-_m = re.search(r"refuses every perturbed rung — (\d+) findings on the first pair and (\d+) on the second, "
+# The 1e-9 rung in prose: rows whose stored state differs, per pair, and no headline moved.
+_m9 = re.search(r"At 1e-9 the inputs differ, (\d+) of the (\d+) rows of the first pair and (\d+) of the (\d+) of the "
+                r"second carry a different state, and the headline numbers moved none", FLAT)
+def _at9(t): return t[(t.delta - 1e-9).abs() < 1e-18].iloc[0]
+chks(6, "1e-9 rung: rows with a different state, both pairs",
+     [int(x) for x in _m9.groups()] if _m9 else "(absent)",
+     [int(_at9(t6a).rows_with_changed_state), int(_at9(t6a).rows_rerun),
+      int(_at9(t6b).rows_with_changed_state), int(_at9(t6b).rows_rerun)])
+chk(6, "1e-9 rung: no headline moved", 0.0, float(_at9(t6a).headline_moved + _at9(t6b).headline_moved))
+_m = re.search(r"refuses every perturbed rung—(\d+) findings on the first pair and (\d+) on the second, "
                r"every re-run row and both reference rows, in about (\d\.\d) s", FLAT)
 if _m:
     chks(6, "gate findings per pair", [int(_m.group(1)), int(_m.group(2))],
@@ -721,7 +737,69 @@ assert (t11[~t11.machine.str.startswith("GPU host")].figures
 assert not any("figure" in h.lower() for h in table(12)[0]), \
     "Table 11 has a figure column; three of its four rows cannot fill one"
 
-# ---------------------------------------------------------------- Table 14
+# ---------------------------------------------------------------- Table 13
+# E-S4: every cell of the injection matrix, and the counts Sections 4.4 and 5.4 state in prose.
+t13 = pd.read_csv(R / "paper02_es4_injection_summary.csv").set_index("case")
+RENAME13 = {"gap edited (× 1.1)": "regret edited (x1.1)"}
+COLS13 = {"Moved": "moves_headline", "Control": "control", "man.": "manifest",
+          "prof.": "profile-input", "parse": "answer-parse", "score": "score-recompute",
+          "aggr.": "aggregate", "ledger": "ledger", "launch.": "launches"}
+# the caption spells the abbreviated headers out, in the harness's own order
+assert "(manifest, profile-input,\nanswer-parse, score-recompute, aggregate, ledger, launches)" in SRC
+assert list(t13.columns[-7:]) == list(COLS13.values())[2:]
+rows13t = table(13)
+chk(13, "faults", float(len(rows13t)), float(len(t13)))
+for r in rows13t:
+    g = t13.loc[RENAME13.get(r["Fault"], r["Fault"])]
+    chk(13, f"{r['Fault']} seeds", 20.0, float(g.runs))
+    for head, col in COLS13.items():
+        chk(13, f"{r['Fault']} {head}", num(r[head]), float(g[col]))
+    chks(13, f"{r['Fault']} before the scorer", str(r["Fault"] in (
+        "10 rows repeated", "profile table of another seed", "10 answers cut before the pick")),
+        str(bool(g.upstream)))
+e4 = pd.read_csv(R / "paper02_es4_second_study.csv")
+inj4, cl4, hi4 = (e4[e4.group == k] for k in ("injected", "clean", "historical"))
+spend = pd.read_csv(ROOT / "experiments" / "a2_app" / "results" / "model_spend.csv")
+spend = spend[spend.run.str.startswith("E2")]
+
+
+def said(pattern):
+    m = re.search(pattern, SRC, flags=re.S)
+    assert m, f"Section 5.4 sentence not found: {pattern}"
+    return [float(x.replace(",", "")) for x in m.groups()]
+
+
+for label, pattern, got in (
+    ("rows kept and calls billed", r"([\d,]+) rows in all, kept from ([\d,]+) calls",
+     [cl4.n_rows.sum(), spend.calls.sum()]),
+    ("ledger kept calls", r"([\d,]+) rows in all, kept", [spend.kept_calls.sum()]),
+    ("clean arms and rows", r"The (five) committed arms, ([\d,]+) rows, pass".replace("(five)", "five"),
+     [cl4.n_rows.sum()]),
+    ("clean findings", r"none of the (13) relations of Section 3.1 applies", [13]),
+    ("injected runs", r"which gives (\d+) runs", [len(inj4)]),
+    ("faults detected in every seed", r"relations detect (\d+) of the (\d+) faults in all (\d+) seeds",
+     [int((t13.relations == t13.runs).sum()), len(t13), t13.runs.max()]),
+    ("headline-moving runs", r"Of the (\d+) runs, (\d+) move a headline; the\s+relations detect (\d+) of them and the control (\d+)",
+     [len(inj4), inj4.moves_headline.sum(), (inj4.moves_headline * inj4.relations).sum(),
+      (inj4.moves_headline * inj4.control).sum()]),
+    ("undetected headline-moving runs", r"The (\d+) headline-moving runs that nothing detects",
+     [(inj4.moves_headline * (1 - inj4.relations) * (1 - inj4.control)).sum()]),
+    ("relaunch file", r"reports (\d+) repeated rows over (\d+)",
+     [float(re.search(r"manifest: (\d+) repeated", hi4.relation_findings.iloc[0]).group(1)), hi4.n_rows.iloc[0]]),
+    ("stale scores", r"fail score-recompute on (\d+) of the (\d+) rows",
+     [float(re.search(r"score-recompute: (\d+) rows", hi4.relation_findings.iloc[2]).group(1)), hi4.n_rows.iloc[2]]),
+    ("cut answers in the capped file", r"Its (\d+) cut answers", [hi4.no_pick.iloc[1]]),
+    ("historical files flagged", r"the control therefore flags (two) and the\s+relations (four)".replace("(two)", "two").replace("(four)", "four"), []),
+):
+    for i, (p_, g_) in enumerate(zip(said(pattern), got)):
+        chk("5.4", f"{label} [{i}]", p_, float(g_))
+chk("5.4", "historical files the control flags (two)", 2.0, float(hi4.control.sum()))
+chk("5.4", "historical files the relations flag (four)", 4.0, float(hi4.relations.sum()))
+chk("5.4", "control detects one fault in every seed", 1.0, float((t13.control == t13.runs).sum()))
+assert "the control detects\none, the repeated rows" in SRC
+assert (cl4[["control", "relations"]].to_numpy() == 0).all() and len(cl4) == 5
+
+# ------------------------------------------------- supplement Table S3
 SV1_TASK_USD = 3.0 / 60 * 0.075
 obs = pd.read_csv(R / "paper02_es2_cloud_observation.csv")
 sv1_tasks = sum(int(m.group(1)) for m in
@@ -755,7 +833,7 @@ unbound("S3", "the project's $42.59 and the numerical study's $37.90 are the pro
 
 for n, why in ((1, "the injected faults, described in prose"),
                (2, "the misconfigurations, described in prose"),
-               (13, "the seven defects and the relation that now holds each")):
+               (14, "the seven defects and the relation that now holds each")):
     unbound(n, why)
 
 # ------------------------------------------------- the figures, from the same files
@@ -810,7 +888,7 @@ for label, said, got in (
 
 # The prose splits state-batch's subjects into rows and blocks; the two must add
 # up to what the harness counted.
-assert "2,252 of the 2,565 rows" in SRC and "all nineteen (N, penalty) blocks" in SRC, \
+assert "2,252 of the 2,565 rows" in SRC and "all 19 (N, penalty) blocks" in SRC, \
     "Section 5.1 no longer splits state-batch's subjects into rows and blocks"
 chk("5.1", "state-batch rows plus blocks", 2252.0 + 19.0, float(bf.n_subjects))
 
