@@ -317,7 +317,7 @@ _mv = _both[_both.headline_numbers_moved > 0]
 chks(4, "lead: headline-moving mutations, both draws", [int(x) for x in m.groups()] if m else "(absent)",
      [len(_both), len(_mv), int((_mv.detected == "yes").sum()), int((_mv.detected_by_declarative == "yes").sum())])
 m = re.search(r"of the (\d+) mutations that edit the run or reference table, the relations catch (\d+) and the "
-              r"control (\d+), and Table \d+ says where the difference comes from—(\d+) of it from clauses "
+              r"control (\d+), and Table \d+ shows where the difference comes from—(\d+) of it from clauses "
               r".*? (\d+) from recomputing portfolio metrics .*? and (\d+) from comparing", FLAT)
 chks(5, "lead: inside-the-table decomposition", [int(x) for x in m.groups()] if m else "(absent)",
      [len(_inn), _in[3], _ctrl[1], _in[0] - _ctrl[1], _in[1] - _in[0], _in[2] - _in[1]])
@@ -741,7 +741,7 @@ assert not any("figure" in h.lower() for h in table(12)[0]), \
 # E-S4: every cell of the injection matrix, and the counts Sections 4.4 and 5.4 state in prose.
 t13 = pd.read_csv(R / "paper02_es4_injection_summary.csv").set_index("case")
 RENAME13 = {"gap edited (× 1.1)": "regret edited (x1.1)"}
-COLS13 = {"Moved": "moves_headline", "Control": "control", "man.": "manifest",
+COLS13 = {"Moved": "moves_headline", "Control": "control_count", "man.": "manifest",
           "prof.": "profile-input", "parse": "answer-parse", "score": "score-recompute",
           "aggr.": "aggregate", "ledger": "ledger", "launch.": "launches"}
 # the caption spells the abbreviated headers out, in the harness's own order
@@ -796,6 +796,41 @@ for label, pattern, got in (
 chk("5.4", "historical files the control flags (two)", 2.0, float(hi4.control.sum()))
 chk("5.4", "historical files the relations flag (four)", 4.0, float(hi4.relations.sum()))
 chk("5.4", "control detects one fault in every seed", 1.0, float((t13.control == t13.runs).sum()))
+# The control given the arm's row count (asked for in review, 2026-11-28).
+for i, (p_, g_) in enumerate(zip(
+        said(r"makes (\d+) of the (\d+) faults and (\d+) of the (\d+) headline-moving runs"),
+        [(t13.control_count == t13.runs).sum(), len(t13),
+         (inj4.moves_headline * inj4.control_count).sum(), inj4.moves_headline.sum()])):
+    chk("5.4", f"control with the row count [{i}]", p_, float(g_))
+assert set(t13.index[t13.control_count == t13.runs]) == {"10 rows dropped", "10 rows repeated"}
+# Section 5.1: the totals over both draws, and what the digest alone detects.
+_mut = pd.concat([pd.read_csv(R / "paper02_es1_random_faults.csv"),
+                  pd.read_csv(R / "paper02_es1_random_faults_heldout.csv")])
+_dig = _mut.failing_checks.fillna("").str.split(";").apply(lambda c: "input-digest" in c)
+_inp = _mut.operator == "input_perturb"
+for i, (p_, g_) in enumerate(zip(
+        said(r"mutations as a whole the relations detect (\d+) and the control\s+(\d+)\. .*?"
+             r"fires on (\d+) of the (\d+)\s+injected faults and on all\s+(\d+) mutations of the pinned statistics"),
+        [(_mut.detected.astype(str) == "yes").sum(), (_mut.detected_by_declarative.astype(str) == "yes").sum(),
+         (d[d.fault != "clean"]["input-digest"] == "FAIL").sum(), (d.fault != "clean").sum(),
+         (_dig & _inp).sum()])):
+    chk("5.1", f"totals and the digest alone [{i}]", p_, float(g_))
+assert int(_inp.sum()) == int((_dig & _inp).sum()), "a mutated statistic the digest did not see"
+# Outside the table the second tier is the digest and nothing else: the clause of identities that
+# fires on exchanged artifacts reads an artifact too, so the tier that counts it is T3.
+_t2_out = sum(int(pd.read_csv(R / f"paper02_es1_tiers.csv").query(
+    "population == @pop and tier == 'T2 + pinned inputs'").detected.iloc[0])
+    for pop in ("mutations, main draw, outside the run table", "mutations, held-out draw, outside the run table"))
+_cs = pd.concat([pd.read_csv(R / "paper02_es1_clause_sources.csv"),
+                 pd.read_csv(R / "paper02_es1_clause_sources_heldout.csv")])
+_swap = _cs.operator == "npz_swap"
+assert not (_swap & (_cs.identities_input > 0)).any(), "an exchanged artifact a statistics-only clause saw"
+for i, (p_, g_) in enumerate(zip(
+        said(r"Those (\d+) are all that the second tier adds outside the table\..*?"
+             r"the (\d+) exchanged artifacts on which it fires are counted at T3"),
+        [_t2_out, int((_swap & (_cs.identities_input_artifact > 0)).sum())])):
+    chk("5.1", f"the second tier outside the table [{i}]", p_, float(g_))
+chk("5.1", "the digest alone is the second tier outside the table", float(int((_dig & _inp).sum())), float(_t2_out))
 assert "the control detects\none, the repeated rows" in SRC
 assert (cl4[["control", "relations"]].to_numpy() == 0).all() and len(cl4) == 5
 

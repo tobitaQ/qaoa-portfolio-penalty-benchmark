@@ -159,6 +159,23 @@ def check_control(rec: Record) -> list[str]:
     return []
 
 
+def check_control_count(rec: Record) -> list[str]:
+    """The control with the one further thing a schema over the row file can be
+    told: how many rows the arm has. ``control_schema`` already takes the number
+    of profiles for the range of the key; this states it as the row count too,
+    which with key uniqueness is every profile exactly once. It still reads
+    nothing but the row file. A reviewer asked for it: without it the control
+    cannot see ten missing rows, and its one-of-twelve is partly that omission."""
+    found = check_control(rec)
+    n = len(rec.profiles)
+    try:
+        pa.DataFrameSchema(checks=[pa.Check(lambda d: len(d) == n, name="row_count")]).validate(
+            pd.DataFrame(rec.rows), lazy=True)
+    except SchemaErrors:
+        found = sorted(set(found) | {"row_count"})
+    return found
+
+
 # -------------------------------------------------------------- the relations
 
 def rel_manifest(rec: Record) -> list[str]:
@@ -277,7 +294,7 @@ READS = {"manifest": "profile table", "profile-input": "seed, pinned statistics"
 
 
 def check(rec: Record) -> dict[str, list[str]]:
-    out = {"control": check_control(rec)}
+    out = {"control": check_control(rec), "control_count": check_control_count(rec)}
     out.update({name: fn(rec) for name, fn in RELATIONS.items()})
     return out
 
@@ -459,7 +476,8 @@ def _row(group: str, name: str, found: dict[str, list[str]], baseline: dict | No
     hit = {k: (None if k in skip else int(found[k] != base[k])) for k in found}
     rel = [k for k in RELATIONS if hit[k]]
     return {"group": group, "case": name, **extra,
-            "control": hit["control"], "relations": int(bool(rel)),
+            "control": hit["control"], "control_count": hit["control_count"],
+            "relations": int(bool(rel)),
             **{k: hit[k] for k in RELATIONS},
             "control_findings": "; ".join(found["control"]),
             "relation_findings": "; ".join(
@@ -490,7 +508,7 @@ def main(argv=None) -> int:
     d.to_csv(OUT / "paper02_es4_second_study.csv", index=False)
 
     pd.set_option("display.width", 250); pd.set_option("display.max_colwidth", 70)
-    cols = ["case", "n_rows", "control", "relations", *RELATIONS]
+    cols = ["case", "n_rows", "control", "control_count", "relations", *RELATIONS]
     d[list(RELATIONS)] = d[list(RELATIONS)].astype("Int64")
     print("== clean record (a finding here is a fault of the record or of a relation)")
     print(d[d.group == "clean"][cols + ["control_findings", "relation_findings"]].to_string(index=False))
@@ -499,6 +517,7 @@ def main(argv=None) -> int:
     inj = d[d.group == "injected"]
     g = inj.groupby("case", sort=False).agg(
         upstream=("upstream", "max"), runs=("seed", "size"), moves_headline=("moves_headline", "sum"), control=("control", "sum"),
+        control_count=("control_count", "sum"),
         relations=("relations", "sum"), **{k: (k, "sum") for k in RELATIONS}).reset_index()
     g.to_csv(OUT / "paper02_es4_injection_summary.csv", index=False)
     print(f"\n== injected faults (detections over {SEEDS} seeds)")
@@ -507,6 +526,8 @@ def main(argv=None) -> int:
           f"relations {(g.relations == g.runs).sum()}; "
           f"headline-moving runs {int(inj.moves_headline.sum())} of {len(inj)}: "
           f"control {int(inj[inj.moves_headline == 1].control.sum())}, "
+          f"control with the row count {int(inj[inj.moves_headline == 1].control_count.sum())} "
+          f"({(g.control_count == g.runs).sum()} faults in every seed), "
           f"relations {int(inj[inj.moves_headline == 1].relations.sum())}")
     print(f"wall time {time.perf_counter() - t0:.1f} s")
     return 0

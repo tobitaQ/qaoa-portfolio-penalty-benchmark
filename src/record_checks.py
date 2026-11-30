@@ -26,7 +26,8 @@ What is *not* here, and why:
 ``input-digest`` also reads the pinned statistics, but costs a second and is
 the relation that catches a record built from an input the published
 statistics no longer hold (the fault the project actually met), so it is here
-too and runs whenever the statistics for the record's window are on disk. It
+too. When the statistics for the record's window are not on disk the gate reports
+it as NOT VERIFIED and refuses, as it does on a violation. It
 was added to the gate after the first review of the system paper showed that
 without it a record re-run from a revised input reached a table.
 
@@ -298,8 +299,8 @@ def check_input_digest(rows: pd.DataFrame, reference: pd.DataFrame,
 
 
 #: The relations the gate refuses on, in the order it runs them. ``input-digest``
-#: runs only when the pinned statistics for the record's window are on disk
-#: (``check_record`` says so when they are not).
+#: needs the pinned statistics for the record's window; when they are not on
+#: disk ``check_record`` reports the relation as NOT VERIFIED, which refuses.
 RECORD_CHECKS = (
     ("schema", check_schema),
     ("penalty", check_penalty),
@@ -309,6 +310,10 @@ RECORD_CHECKS = (
     ("state-batch", check_state_batch_counts),
     ("input-digest", check_input_digest),
 )
+
+#: How a finding begins when a relation could not be run for want of its input.
+#: The gate refuses on it as on a violation; the word tells the two apart.
+NOT_VERIFIED = "NOT VERIFIED"
 
 #: Diagnostics the gate reports without refusing: rules with no stated
 #: false-alarm rate.
@@ -326,8 +331,8 @@ def check_record(rows: pd.DataFrame, reference: pd.DataFrame,
         reference: The reference table for the instances the manifest names.
         skip: Names to leave out.
         derived_dir: Where the pinned statistics are; the loader's default
-            when None. ``input-digest`` is skipped when no statistics file for
-            the record's window is there.
+            when None. When no statistics file for the record's window is
+            there, ``input-digest`` is a NOT VERIFIED finding, not a pass.
 
     Returns:
         Check name to its findings; a name is present only if it found something.
@@ -341,6 +346,14 @@ def check_record(rows: pd.DataFrame, reference: pd.DataFrame,
             continue
         if name == "input-digest":
             if end_date is None or not pinned_statistics_present(derived, end_date):
+                # Fail closed: a record whose input cannot be compared is not a
+                # record that passed. Leaving the relation out in silence made
+                # "none failing" mean two things, and a reviewer of the system
+                # paper asked which. The caller that has no statistics on
+                # purpose says so with ``skip``.
+                found[name] = [f"{NOT_VERIFIED}: no pinned statistics for the window ending "
+                               f"{end_date} under {derived}, so the record's input digest "
+                               f"was compared with nothing"]
                 continue
             fn = lambda r_, q_: check_input_digest(r_, q_, derived, end_date)
         try:

@@ -1,13 +1,13 @@
-case,upstream,runs,moves_headline,control,relations,manifest,profile-input,answer-parse,score-recompute,aggregate,ledger,launches
-picks swapped between two rows,0.0,20,0.0,0,20,0,0,20,20,0,0,0
-two answers exchange profiles,0.0,20,0.0,0,20,0,0,0,20,0,0,20
-regret edited (x1.1),0.0,20,0.0,0,20,0,0,0,20,0,0,0
-optimal flag flipped,0.0,20,20.0,0,20,0,0,0,20,20,0,0
-10 rows dropped,0.0,20,20.0,0,20,20,0,0,0,20,20,0
-10 rows repeated,1.0,20,20.0,20,20,20,0,0,0,0,20,20
-10 rows from the other arm,0.0,20,20.0,0,20,0,0,0,20,20,0,0
-profile table of another seed,1.0,20,20.0,0,20,0,20,0,0,0,0,0
-summary cell edited,0.0,20,20.0,0,20,0,0,0,0,20,0,0
-ledger kept-calls edited,0.0,20,0.0,0,20,0,0,0,0,0,20,0
-text from another row,0.0,20,0.0,0,20,0,0,20,0,0,0,0
-10 answers cut before the pick,1.0,20,20.0,0,0,0,0,0,0,0,0,0
+case,upstream,runs,moves_headline,control,control_count,relations,manifest,profile-input,answer-parse,score-recompute,aggregate,ledger,launches
+picks swapped between two rows,0.0,20,0.0,0,0,20,0,0,20,20,0,0,0
+two answers exchange profiles,0.0,20,0.0,0,0,20,0,0,0,20,0,0,20
+regret edited (x1.1),0.0,20,0.0,0,0,20,0,0,0,20,0,0,0
+optimal flag flipped,0.0,20,20.0,0,0,20,0,0,0,20,20,0,0
+10 rows dropped,0.0,20,20.0,0,20,20,20,0,0,0,20,20,0
+10 rows repeated,1.0,20,20.0,20,20,20,20,0,0,0,0,20,20
+10 rows from the other arm,0.0,20,20.0,0,0,20,0,0,0,20,20,0,0
+profile table of another seed,1.0,20,20.0,0,0,20,0,20,0,0,0,0,0
+summary cell edited,0.0,20,20.0,0,0,20,0,0,0,0,20,0,0
+ledger kept-calls edited,0.0,20,0.0,0,0,20,0,0,0,0,0,20,0
+text from another row,0.0,20,0.0,0,0,20,0,0,20,0,0,0,0
+10 answers cut before the pick,1.0,20,20.0,0,0,0,0,0,0,0,0,0,0

@@ -79,9 +79,11 @@ def test_the_springer_target_writes_the_back_matter_the_journal_asks_for(acm) ->
     assert tex.startswith(r"\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}")
     assert tex.index(r"\backmatter") < tex.index(r"\section*{Declarations}") \
         < tex.index(r"\begin{thebibliography}")
-    for head in ("Funding.", "Competing interests.", "Ethics approval and consent.",
-                 "Author contributions."):
-        assert head in tex
+    # Each declaration is a run-in head of the class, like the availability one:
+    # as bold text the first lost its indent after the heading and the rest kept theirs.
+    for head in ("Funding", "Competing interests", "Ethics approval and consent",
+                 "Author contributions"):
+        assert rf"\bmhead{{{head}}}" in tex
     assert r"\bmhead{Data and code availability}" in tex and r"\Description" not in tex
     bib = tex.split(r"\begin{thebibliography}")[1]
     assert "doi:10." not in bib and "https://doi.org/10.5281/zenodo.24032941" in bib
@@ -100,8 +102,8 @@ def test_the_springer_list_cannot_drift_from_the_drafts(acm) -> None:
         acm.springer_references(md.replace("doi:10.1049/qtc2.12012", "doi:10.1049/qtc2.12013"))
     with pytest.raises(ValueError, match=r"\[9\] does not open with 'Mauerer'"):
         acm.springer_references(md.replace("[9] V. Gierisch and W. Mauerer", "[9] W. Mauerer and V. Gierisch"))
-    extra = md.replace("\n[2] B. Weder", "\n[44] A. Nobody, \"Nothing,\" 2026.\n\n[2] B. Weder", 1)
-    with pytest.raises(ValueError, match="numbers 44 entries"):
+    extra = md.replace("\n[2] B. Weder", "\n[46] A. Nobody, \"Nothing,\" 2026.\n\n[2] B. Weder", 1)
+    with pytest.raises(ValueError, match="numbers 46 entries"):
         acm.springer_references(extra)
     supp = (acm.HERE / "system_paper_supplement.md").read_text(encoding="utf-8")
     assert "Amazon Web Services (2026)" in acm.springer_references(supp, supplement=True)

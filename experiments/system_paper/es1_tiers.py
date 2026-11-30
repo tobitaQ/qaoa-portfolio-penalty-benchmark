@@ -34,11 +34,12 @@ TIERS = {
     "T1 table and reference": ["schema", "manifest", "penalty", "reference-row", "scorer",
                                "state-batch", "identities:table", "seed-distinct:angle"],
     "T2 + pinned inputs": ["input-digest", "reference-input", "identities:input"],
-    "T3 + per-run artifacts": ["row-npz", "npz-internal", "seed-distinct:batch", "identities:artifact"],
+    "T3 + per-run artifacts": ["row-npz", "npz-internal", "seed-distinct:batch", "identities:artifact",
+                               "identities:input-artifact"],
     "T4 + recomputation": ["state-recompute"],
 }
 OUTSIDE = ("npz_perturb", "npz_swap", "input_perturb")
-SOURCES = ("table", "input", "artifact")
+SOURCES = ("table", "input", "artifact", "input-artifact")
 
 
 def _cumulative() -> dict[str, set[str]]:
@@ -61,7 +62,7 @@ def _units(fired: str, clause_row, outside: bool = True) -> set[str]:
         units.discard("identities")
         hit = False
         for s in SOURCES:
-            if clause_row is not None and int(clause_row[f"identities_{s}"]) > 0:
+            if clause_row is not None and int(clause_row[f"identities_{s.replace('-', '_')}"]) > 0:
                 units.add(f"identities:{s}"); hit = True
         # identities failed in the committed run but no clause fired on the
         # replay: the check raised, because a column it reads was dropped.

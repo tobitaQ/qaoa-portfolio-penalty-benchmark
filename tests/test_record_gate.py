@@ -156,12 +156,15 @@ def test_the_gate_refuses_a_record_whose_digest_is_not_the_pinned_statistics(blo
     assert "input-digest" not in record_checks.check_record(rows, refs)
 
 
-def test_the_gate_skips_input_digest_when_the_statistics_are_not_there(block, tmp_path):
+def test_the_gate_fails_closed_when_the_statistics_are_not_there(block, tmp_path):
+    """No pinned statistics on disk means nothing to compare the digest with.
+    That is not a pass: the gate reports the relation as not verified, which
+    refuses like a violation, and only an explicit skip leaves it out."""
     rows, refs = block
-    bad = rows.copy()
-    bad.loc[0, "input_digest"] = "0" * 16
-    found = record_checks.check_record(bad, refs, derived_dir=tmp_path)
-    assert "input-digest" not in found, "no pinned statistics on disk, so nothing to compare with"
+    found = record_checks.check_record(rows, refs, derived_dir=tmp_path)
+    assert list(found) == ["input-digest"] and len(found["input-digest"]) == 1
+    assert found["input-digest"][0].startswith(record_checks.NOT_VERIFIED)
+    assert record_checks.check_record(rows, refs, skip=("input-digest",), derived_dir=tmp_path) == {}
 
 
 def test_the_block_correlation_is_a_warning_and_not_a_refusal(block):
@@ -175,3 +178,20 @@ def test_the_block_correlation_is_a_warning_and_not_a_refusal(block):
     # The harness's one check is both clauses: what the gate refuses on plus what it warns about.
     assert record_checks.check_state_batch(rows, refs) == (
         record_checks.check_state_batch_counts(rows, refs) + record_checks.check_state_batch_blocks(rows, refs))
+
+
+def test_the_aggregation_exits_non_zero_when_the_pinned_statistics_are_missing(tmp_path, monkeypatch, capsys):
+    """The system paper says the aggregation refuses a record whose input was
+    compared with nothing. Point the loader at an empty directory, leave the
+    committed record as it is, and run the aggregation: it names input-digest,
+    says NOT VERIFIED, exits 1 and writes no aggregate."""
+    from experiments.paper01_qubo_baseline import analyze_e1
+    from src.finance.data_loader import FinanceDataLoader
+    monkeypatch.setattr(FinanceDataLoader, "DERIVED_DIR", tmp_path)
+
+    def no_write(*a, **k):
+        raise AssertionError("the aggregation wrote a table from an unverified record")
+    monkeypatch.setattr(analyze_e1, "write_csv", no_write)
+    assert analyze_e1.main([]) == 1
+    err = capsys.readouterr().err
+    assert "input-digest" in err and record_checks.NOT_VERIFIED in err

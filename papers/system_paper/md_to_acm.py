@@ -145,7 +145,11 @@ def prose(text: str) -> str:
     # which is right for the numerical paper and wrong for the third provenance
     # mark of Table 7. A § not followed by a number is the sign itself.
     text = re.sub(r"§(?!\s*\d)", "\x1f", text)
-    return breakable(cite(inline(verify_notes(text)))).replace("\x1f", r"\S{}")
+    out = breakable(cite(inline(verify_notes(text)))).replace("\x1f", r"\S{}")
+    if TARGET == "sn":
+        # Springer cites a figure as the class captions it: "Fig. 1", not "Figure 1".
+        out = re.sub(r"\bFigure[ ~](?=S?\d)", r"Fig.~", out)
+    return out
 
 
 def is_row(line: str) -> bool:
@@ -206,7 +210,7 @@ def table(rows: list[str], caption: str, number: int) -> list[str]:
         # wrapping column at least the share its longest word needs before the
         # rest is divided by what each wants.
         # The Springer class has a narrower text block; its tables are set a size smaller.
-        cap = (88 if TARGET == "sn" else 95) - sum(longest[j] for j in range(ncol) if j not in ys) - 2 * ncol
+        cap = (74 if TARGET == "sn" else 95) - sum(longest[j] for j in range(ncol) if j not in ys) - 2 * ncol
         floor = [word(j) / max(cap, 12) * len(ys) for j in ys]
         w = [v * len(ys) / sum(want) for v in want]
         for _ in range(3):
@@ -226,8 +230,26 @@ def table(rows: list[str], caption: str, number: int) -> list[str]:
             else:
                 out.append(c)
         spec = "".join(out)
-    header = " & ".join(rf"\textbf{{{prose(h)}}}" for h in head) + r" \\"
-    rows_tex = [" & ".join(prose(c) for c in r) + r" \\" for r in body]
+    def head_cell(j: int, h: str) -> str:
+        # A numeric column is as wide as its heading, which does not wrap; at the
+        # Springer table size "Largest relative change" took the room of the one
+        # column of prose and Table 3 ran to a page. Stack such a heading.
+        words = h.split()
+        if TARGET == "sn" and numeric[j] and len(h) > 9 and len(words) > 1:
+            lines, cur = [], ""
+            for w_ in words:
+                if cur and len(cur) + 1 + len(w_) > 9:
+                    lines.append(cur); cur = w_
+                else:
+                    cur = (cur + " " + w_).strip()
+            lines.append(cur)
+            return r"\shortstack[r]{" + r"\\".join(rf"\textbf{{{prose(x)}}}" for x in lines) + "}"
+        return rf"\textbf{{{prose(h)}}}"
+    header = " & ".join(head_cell(j, h) for j, h in enumerate(head)) + r" \\"
+    # In the Springer class a cell of monospaced names cannot break and ran past its
+    # column at the table size; set roman there, the names break at their hyphens.
+    plain = (lambda c: c.replace("`", "")) if TARGET == "sn" else (lambda c: c)
+    rows_tex = [" & ".join(prose(plain(c)) for c in r) + r" \\" for r in body]
     # A short table split across a page boundary is harder to read than one that
     # moves whole (Table 8 lost all but its first row to the previous page). In
     # longtable, `\\*` forbids a break after a row; a table that is well under
@@ -243,7 +265,9 @@ def table(rows: list[str], caption: str, number: int) -> list[str]:
     # from a table the sentence beside it is about.
     env = "xltabular" if "Y" in spec else "longtable"
     width = r"{\textwidth}" if env == "xltabular" else ""
-    size = [r"\footnotesize", r"\setlength{\tabcolsep}{3pt}"] if TARGET == "sn" else [r"\small"]
+    # The class's own table size (\tablebodyfont, 8 bp on 9.5). \footnotesize is 7 pt in
+    # this class, which a reviewer measured against the 10 pt body and found too small.
+    size = [r"\fontsize{8bp}{9.5bp}\selectfont", r"\setlength{\tabcolsep}{3pt}"] if TARGET == "sn" else [r"\small"]
     return [r"\begingroup", *size,
             # longtable is left-aligned by default in this class; centre it so a
             # table narrower than the text block does not sit off to one side.
@@ -366,6 +390,15 @@ def convert(md: str) -> str:
             body.append(rf"\section{{{prose(t)}}}")
             i += 1
             continue
+        m = re.match(r"^\*\*([^*]+)\.\*\*\s+(.*)$", s)
+        if sn and m and r"\backmatter" in body:
+            # A declaration's run-in title is set as the class sets "Data and code
+            # availability" below it; as bold text the first one lost its indent
+            # after the heading and the rest kept theirs.
+            close_list()
+            body += [rf"\bmhead{{{prose(m.group(1))}}}", "", prose(m.group(2)), ""]
+            i += 1
+            continue
         if s.startswith("### "):
             close_list()
             # "3.1" in the body, "A.1" in an appendix: LaTeX numbers the
@@ -473,7 +506,13 @@ def convert(md: str) -> str:
             i += 1
             para.append(ns)
         close_list()
-        body.append(prose(" ".join(para)))
+        text = " ".join(para)
+        if sn and text.startswith("*Note.*"):
+            # What a column or a mark means belongs under the table, at the table's
+            # size, not in a caption of a hundred words.
+            body.append(r"{\fontsize{8bp}{9.5bp}\selectfont\vspace{-6pt}\noindent " + prose(text) + r"\par\vspace{6pt}}")
+        else:
+            body.append(prose(text))
         body.append("")
         i += 1
 

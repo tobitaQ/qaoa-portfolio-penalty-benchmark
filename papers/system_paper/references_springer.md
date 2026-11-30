@@ -15,12 +15,12 @@ algorithm contributes at a dominant penalty weight. Manuscript and reproduction 
 1.2. Zenodo. doi:10.5281/zenodo.24032941
 
 [2] Weder B, Barzen J, Leymann F, Salm M, Wild K (2021) QProv: A provenance system for quantum
-computing. IET Quantum Communication 2(4). doi:10.1049/qtc2.12012
+computing. IET Quantum Communication 2(4):171–181. doi:10.1049/qtc2.12012
 
 [3] Gamage M, Kinanen O, Muff J, Stirbu V (2025) Enhancing quantum software development process
 with experiment tracking. arXiv:2507.06990
 
-[4] Stirbu V, Meijer-van de Griend A (2026) Observing the quantum compiler through automatic
+[4] Stirbu V, Meijer van de Griend A (2026) Observing the quantum compiler through automatic
 experiment tracking for Qiskit. arXiv:2608.05041
 
 [5] Peltonen J, Stirbu V, Mikkonen T, Pautasso C (2026) Toward standardized quantum provenance:
@@ -90,8 +90,7 @@ ease. In: Proc. ACM SIGMOD. doi:10.1145/2882903.2899401
 computational research. In: Proc. 16th Python in Science Conf. (SciPy).
 doi:10.25080/shinma-7f4c6e7-008
 
-[25] Iterative (2026) `iterative/dvc` — Data Version Control, software. https://dvc.org. Accessed
-9 Nov 2026
+[25] Iterative (2026) `iterative/dvc` — Data Version Control, software. The repository at `iterative/dvc` now redirects to `treeverse/dvc`. https://dvc.org. Accessed 9 Nov 2026
 
 [26] Köster D, Franz M, Zec B, Hoess N, Ramsauer R, Mauerer W (2026) Works on my QPU:
 Reproducibility in quantum computing research. arXiv:2607.08348
@@ -101,8 +100,7 @@ Proc. IEEE Int. Conf. Software Analysis, Evolution and Reengineering (SANER).
 doi:10.1109/SANER53432.2022.00148
 
 [28] Ye B, Liang P, Tavassoli Sabzevari M, Khan AA (2026) Auditing empirical comparisons in quantum
-software. arXiv:2607.00516v1. Later versions carry the title "When 'A beats B' needs evidence:
-ClaimStab-QC for auditing comparative claims in quantum software" (v4, 6 Nov 2026); the figures
+software. arXiv:2607.00516v1. Later versions carry the title "When A beats B needs evidence: CLAIMSTAB-QC for auditing comparative claims in quantum software" (v5, 11 Nov 2026); the figures
 quoted here are v1's
 
 [29] Köster D, Mauerer W (2026) Claim against measurement: Statistical artefacts in quantum error
@@ -126,8 +124,7 @@ https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-co
 [33] Amazon Web Services (2026) `aws-samples/cost-control-for-amazon-braket`, commit `19eaad6`:
 EventBridge task-state events, Lambda, DynamoDB, CloudWatch and an IAM deny on
 `braket:CreateQuantumTask` (announced on the AWS Quantum Technologies Blog, 31 May 2023). The
-deployment measured in Section 5.2 is of that commit.
-https://github.com/aws-samples/cost-control-for-amazon-braket. Accessed 27 Sep 2026
+deployment measured in Section 5.2 is of that commit. https://github.com/aws-samples/cost-control-for-amazon-braket/commit/19eaad6f5c34228b3d50887ee6ac903082f6e6ff. Accessed 27 Sep 2026
 
 [34] Anders CJ, Nicoli KA, Wu B, Elosegui N, Pedrielli S, Funcke L, Jansen K, Kühn S, Nakajima S
 (2025) Adaptive observation cost control for variational quantum eigensolvers. arXiv:2502.01704
@@ -160,9 +157,16 @@ https://docs.aws.amazon.com/braket/latest/developerguide/braket-jobs-first.html#
 Accessed 9 Nov 2026
 
 [43] Amazon Web Services (2026) Amazon Braket pricing: IonQ Forte $0.30 per task and $0.08 per
-shot; on-demand simulators $0.075 per minute with a minimum billing duration of 3 seconds. The same
+shot; the SV1 on-demand simulator at $0.075 per minute, with a minimum billing duration of 3 seconds. The same
 prices were billed to this project in August 2026. https://aws.amazon.com/braket/pricing/. Accessed
 9 Nov 2026
+
+[44] Leo S et al (2024) Recording provenance of workflow runs with RO-Crate. PLOS ONE
+19(9):e0309210. doi:10.1371/journal.pone.0309210
+
+[45] Suetake H, Fukusato T, Igarashi T, Ohta T (2023) A workflow reproducibility scale for
+automatic validation of biological interpretation results. GigaScience 12:giad031.
+doi:10.1093/gigascience/giad031
 
 ## Supplement
 

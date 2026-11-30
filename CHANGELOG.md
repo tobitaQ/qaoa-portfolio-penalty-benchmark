@@ -26,6 +26,17 @@ token; nothing the earlier evaluations read is changed.
   cut from it (`system_paper_computing.md`), whose supplement `build_computing_supplement.py`
   assembles from the full-length draft and which `check_condensed.py` binds to that draft; the
   reference lists in the Springer basic form (`references_springer.md`).
+- `src/record_checks.py`: the aggregation gate fails closed. When the pinned statistics for the
+  record's window are not on disk, `input-digest` is reported as NOT VERIFIED and the aggregation
+  exits with a nonzero status and writes no table; before, the check was skipped without a
+  finding. `tests/test_record_gate.py` holds both cases.
+- `experiments/system_paper/es4_second_study.py`: a second version of the declarative control that
+  is given the arm's row count (`control_count` in `paper02_es4_*.csv`).
+- `experiments/system_paper/es1_fault_injection.py`, `es1_clause_sources.py`, `es1_tiers.py`: a
+  clause is placed by every record it reads. The clause of `identities` that recomputes the Sharpe
+  ratio of the optimum takes the optimum's index from an artifact, so its findings are labelled
+  `[input-artifact]` and counted at the third tier; the nine replays and `paper02_es1_tiers*.csv`
+  are regenerated. No detection changes, only the tier that counts two of them.
 
 ## v1.3 — 2026-11-10 — tag; deposited on acceptance of the system paper
 

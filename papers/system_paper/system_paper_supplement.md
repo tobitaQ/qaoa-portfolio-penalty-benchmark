@@ -53,7 +53,7 @@ IAM user, then destroyed. Three changes, kept as a patch in the repository (`cdk
 Lambda images built for x86_64 instead of arm64 (the build host has no arm64 emulation);
 `NUMBA_CACHE_DIR=/tmp/numba` on the task-logger function, without which the function fails on import;
 and, for the repetitions only, the monthly alarm's evaluation window shortened from 24 h to 5 min so
-that a cleared running cost lets the alarm return to OK between runs (`datapoints_to_alarm` stays 1,
+that a cleared running cost allows the alarm to return to OK between runs (`datapoints_to_alarm` stays 1,
 so the latency to ALARM is unchanged). Between runs the denial was detached by hand—the sample
 detaches only on a transition to OK—and the running-cost table emptied.
 The stacks create an EventBridge bus and two rules, five Lambda functions, two DynamoDB tables, seven
@@ -145,10 +145,10 @@ python -m experiments.system_paper.es2_observe_cost_control --s3-bucket <bucket>
 ## 4. The column-coverage passes
 
 The column coverage of Section 5.1 of the main text was scanned three times, because the first pass's
-uncovered list told us which columns a further identity could bind; the relations were developed
+uncovered list told us which columns an additional identity could bind; the relations were developed
 against the first two passes and the third is the final one. Four columns (`p_layers`, `steps`,
 `stepsize`, `status`) were bound in the second pass by adding them to the manifest relation's list
-of columns that must hold one value across the file, which is why the last column of the table is
+of columns that have to hold one value across the file, which is why the last column of the table is
 smaller than the increase: 47 + 4 + 52 = 103 and 47 + 4 + 63 = 114.
 
 **Table 2. Column coverage of the relations over the 133 columns of the run row, the reference row
@@ -170,7 +170,7 @@ aversion, cardinality or universe, and what a second, sector-level constraint do
 of [1]—and both were settled from the committed record alone, in minutes of CPU, with no quantum
 run and no cloud task, because the record carries the best feasible portfolio of every run, the
 stored final state, and the enumerated feasible set of every instance. The answers are about
-portfolios and belong to the studies they re-scoped, not here. What belongs here is their cost and
+portfolios and belong to the studies they re-scoped, not in this paper. What belongs in this paper is their cost and
 their check. Both were checked the way Section 4.1 checks the record: re-scoring the stored
 portfolios under *unchanged* conditions reproduced the recorded g_F, rank and f on all 826 rows with
 no mismatch; the enumerated objective agreed with every stored feasible-set value to 2·10⁻¹⁶; and

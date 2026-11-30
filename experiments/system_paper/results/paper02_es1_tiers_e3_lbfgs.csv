@@ -6,8 +6,8 @@ injected faults,10,T4 + recomputation,10
 "mutations, main draw",300,T1 table and reference,147
 "mutations, main draw, outside the run table",86,T1 table and reference,0
 "mutations, main draw, inside the run table",214,T1 table and reference,147
-"mutations, main draw",300,T2 + pinned inputs,181
-"mutations, main draw, outside the run table",86,T2 + pinned inputs,29
+"mutations, main draw",300,T2 + pinned inputs,180
+"mutations, main draw, outside the run table",86,T2 + pinned inputs,28
 "mutations, main draw, inside the run table",214,T2 + pinned inputs,152
 "mutations, main draw",300,T3 + per-run artifacts,250
 "mutations, main draw, outside the run table",86,T3 + per-run artifacts,68

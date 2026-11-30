@@ -99,36 +99,41 @@ def fig_record_relations() -> None:
     """
     import textwrap
 
-    fig, ax = plt.subplots(figsize=(TEXT_IN, 3.9))
+    # Drawn at the Springer class's text width (372 pt), so that a size stated here
+    # is the size printed: 7 pt body and 8 pt titles, where the first version's
+    # 5 to 6 pt was measured by a reviewer as too small beside a 10 pt text.
+    WIDTH_IN, UNIT_IN = 372 / 72, 0.36
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, 8.6 * UNIT_IN))
+    fig.subplots_adjust(0, 0, 1, 1)   # the axes are the page: 12 units across the text width
     ax.set_xlim(0, 12)
     ax.set_ylim(0, 8.6)
     ax.axis("off")
     fig.canvas.draw()
-    BODY, TITLE, ARROW, PAD, LINE = 5.2, 6.2, 5.0, 0.28, 0.32
+    BODY, TITLE, ARROW, PAD, LINE = 7.0, 8.0, 7.0, 0.22, 0.36
 
     files = [
         ("Derived statistics", ["μ, Σ of one price window; the pinned input"]),
-        ("Reference row  (per N, instance)",
+        ("Reference row (per instance)",
          ["tickers, input digest, |F|, f*, Δ_F, A_crit, A_margin",
           "within: identities (table clauses)"]),
-        ("Run row  (per run, 101 columns)",
+        ("Run row (101 columns)",
          ["keys, digest, angles, P_F, P_τ, Q_τ(S), g_F, rank, batch counts",
-          "within: schema, manifest, penalty, scorer, state-batch,",
+          "within: schema, penalty, scorer, state-batch,",
           "identities (table clauses), seed-distinct (angle clause)"]),
-        ("Per-run artifact  (npz)",
+        ("Per-run artifact (npz)",
          ["trajectory, P over F (final, initial), shot indices", "within: npz-internal"]),
     ]
-    right = [("Controls  (Sec. 4.1)", ["schema-only: run rows;", "declarative: run rows", "+ reference row"]),
-             ("Re-simulation", ["the state at the", "recorded final angles"])]
-    arrows = ["two controls", "state-recompute"]
-    between = ["input-digest, reference-input,\nidentities (input clause)",
-               "reference-row, input-digest",
-               "row-npz, seed-distinct (batch),\nidentities (artifact clauses)"]
+    right = [("Controls", ["(Sec. 4.1)", "schema-only:", "run rows;", "declarative:", "+ reference row"]),
+             ("Re-simulation", ["the state at the", "recorded", "final angles"])]
+    arrows = ["controls", "state-\nrecompute"]
+    between = ["input-digest, reference-input, identities (input clause)",
+               "reference-row, manifest, input-digest",
+               "row-npz, seed-distinct (batch), identities (artifact clauses)"]
 
     # Wrap the left column's body to the width its own longest title needs, so that
     # the column is set by the titles rather than by one long enumeration.
     wl_title = max(_width(fig, ax, t, TITLE, True) for t, _ in files)
-    target = max(wl_title, 4.6)
+    target = max(wl_title, 4.9)
     def wrap(lines, limit):
         out = []
         for line in lines:
@@ -144,20 +149,20 @@ def fig_record_relations() -> None:
     wl = max([wl_title] + [_width(fig, ax, l, BODY) for _, b in files for l in b])
     wr = max([_width(fig, ax, t, TITLE, True) for t, _ in right]
              + [_width(fig, ax, l, BODY) for _, b in right for l in b])
-    wg = max(_width(fig, ax, a, ARROW) for a in arrows)
+    wg = max(_width(fig, ax, part, ARROW) for a in arrows for part in a.split("\n"))
     W, RW, GAP = wl + 2 * PAD, wr + 2 * PAD, wg + 0.5
     slack = 11.4 - (W + RW + GAP)
-    assert slack > 0, f"the three regions need {W + RW + GAP:.2f} of 11.4 units"
+    assert slack > 0, f"the three regions need {W:.2f} + {RW:.2f} + {GAP:.2f} of 11.4 units"
     W += slack * 0.4
     RW += slack * 0.3
     GAP += slack * 0.3
     X, RX = 0.3, 0.3 + W + GAP
 
-    heights = [0.42 + LINE * len(b) + 0.12 for _, b in files]
+    heights = [0.50 + LINE * len(b) + 0.14 for _, b in files]
     tops, y = [], 8.25
     for h in heights:
         tops.append(y)
-        y -= h + 0.55
+        y -= h + 0.62
     claims: list[tuple] = []
 
     def box(x, w, top, h, title, lines, fc):
@@ -166,7 +171,7 @@ def fig_record_relations() -> None:
         claims.append((ax.text(x + w / 2, top - 0.14, title, ha="center", va="top",
                                fontsize=TITLE, fontweight="bold"), x, x + w, "box"))
         for i, line in enumerate(lines):
-            claims.append((ax.text(x + w / 2, top - 0.46 - i * LINE, line, ha="center", va="top",
+            claims.append((ax.text(x + w / 2, top - 0.54 - i * LINE, line, ha="center", va="top",
                                    fontsize=BODY, style="italic" if line.startswith("within") else "normal"),
                            x, x + w, "box"))
 
@@ -176,12 +181,14 @@ def fig_record_relations() -> None:
         bottom, nxt = tops[i] - heights[i], tops[i + 1]
         ax.add_patch(FancyArrowPatch((X + 1.2, bottom), (X + 1.2, nxt), arrowstyle="<|-|>",
                                      mutation_scale=7, lw=0.8, color="black", shrinkA=1, shrinkB=1))
+        # Nothing stands to the right of a gap between two files, so its label may
+        # run past the left column.
         claims.append((ax.text(X + 1.45, (bottom + nxt) / 2, label, ha="left", va="center",
-                               fontsize=5.6), X, X + W, "between the boxes"))
+                               fontsize=ARROW), X, 12.0, "between the boxes"))
 
     for j, (title, lines) in enumerate(right):
         i = j + 2
-        h = 0.42 + LINE * len(lines) + 0.12
+        h = 0.50 + LINE * len(lines) + 0.14
         top = tops[i] - (heights[i] - h) / 2
         box(RX, RW, top, h, title, lines, "white")
         mid = top - h / 2
@@ -191,10 +198,12 @@ def fig_record_relations() -> None:
                                      linestyle=":" if j == 0 else "-", shrinkA=1, shrinkB=1))
         claims.append((ax.text((X + W + RX) / 2, mid + 0.10, arrows[j], ha="center", va="bottom",
                                fontsize=ARROW), X + W, RX, "the gap"))
-    ax.set_ylim(min(t - h for t, h in zip(tops, heights)) - 0.25, 8.45)
+    low = min(t - h for t, h in zip(tops, heights)) - 0.2
+    ax.set_ylim(low, 8.35)
+    fig.set_size_inches(WIDTH_IN, (8.35 - low) * UNIT_IN)
     _check_fits(fig, ax, claims)
-    fig.savefig(FIG / "fig_record_relations.pdf", bbox_inches="tight")
-    fig.savefig(FIG / "fig_record_relations.png", bbox_inches="tight")
+    fig.savefig(FIG / "fig_record_relations.pdf", bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(FIG / "fig_record_relations.png", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
 

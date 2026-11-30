@@ -36,14 +36,15 @@ from experiments.system_paper import es1_fault_injection as es1
 from experiments.system_paper import es1_random_faults as es1r
 
 RESULTS = es1.RESULTS_DIR
-SOURCES = ("table", "input", "artifact")
+SOURCES = ("table", "input", "artifact", "input-artifact")
 
 
 def sources(findings: list[str]) -> dict[str, int]:
     """Findings by the source their clause read; a check that raised (a column
     it reads is gone) is counted apart, and the tier count places it with the
     table, since the missing column is the table's."""
-    out = {f"identities_{s}": sum(1 for m in findings if m.startswith(f"[{s}]")) for s in SOURCES}
+    out = {f"identities_{s.replace('-', '_')}": sum(1 for m in findings if m.startswith(f"[{s}]"))
+           for s in SOURCES}
     out["identities_raised"] = sum(1 for m in findings if m.startswith("check raised"))
     return out
 
@@ -149,7 +150,7 @@ def main(argv=None) -> int:
     frame = pd.DataFrame(rows)
     frame.to_csv(out, index=False)
     print(f"wrote {out} ({len(frame)} mutations)")
-    fired = frame[[f"identities_{s}" for s in SOURCES]] > 0
+    fired = frame[[f"identities_{s.replace('-', '_')}" for s in SOURCES]] > 0
     print(f"identities fired on {int(fired.any(axis=1).sum())}: table-only "
           f"{int((fired.identities_table & ~fired.identities_input & ~fired.identities_artifact).sum())}, "
           f"any artifact {int(fired.identities_artifact.sum())}, any input {int(fired.identities_input.sum())}")

@@ -42,8 +42,8 @@ def test_the_short_text_is_bound_through_the_full_length_draft(cc) -> None:
 
 def test_a_retyped_number_a_changed_cell_and_a_dangling_pointer_are_each_caught(cc) -> None:
     md = cc.SHORT.read_text(encoding="utf-8")
-    assert "relations catch 346 and the control 167" in md
-    bad = cc.check(md.replace("relations catch 346 and the control 167", "relations catch 347 and the control 167"))
+    assert "relations catch 346 and the control catches 167" in md
+    bad = cc.check(md.replace("relations catch 346 and the control catches 167", "relations catch 347 and the control catches 167"))
     assert any("347" in b for b in bad)
     row = "| T3 + artifacts | row-npz, npz-internal, seed-distinct (batch clause), identities (artifact clauses) | 10 | 346 | 135 |"
     assert row in md

@@ -537,8 +537,16 @@ def check_identities(rec: Record) -> list[str]:
     # same table, a column compared with the stored artifact, or a portfolio
     # metric recomputed from the pinned statistics. The tier count of
     # es1_tiers.py places a finding by that prefix and not by the check's name.
+    # The Sharpe of the optimum is recomputed from the pinned statistics at the
+    # optimum's index, and that index is read from the block's first artifact:
+    # the clause consumes both records, so it is marked as reading both and the
+    # tier count places it with the artifacts. (It was marked [input] until a
+    # reviewer of the system paper asked how a tier that reads no artifact could
+    # detect two exchanged artifacts.) The clauses on the best feasible shot
+    # take its index from the run row and read the pinned statistics only.
     return ([_clause_source(m) for m in out]
-            + ["[input] " + m for m in _portfolio_metric_identities(rec)])
+            + [("[input-artifact] " if ": sharpe_optimum " in m else "[input] ") + m
+               for m in _portfolio_metric_identities(rec)])
 
 
 #: Substrings that mark an identities finding as a comparison with the artifact.

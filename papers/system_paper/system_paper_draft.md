@@ -141,14 +141,14 @@ two measurements of a metered stack, and the third is a costed report.
    relations bind the pinned inputs, the enumerated references, the run rows, and the per-run
    artifacts of a metered run, each stated with what it reads and what kind of rule it is (Section
    3.1). Fault injection on a 2,565-run record and two sibling records measures what they detect
-   against a schema-only pipeline and against the same declarative control stated as a pandera
+   against a schema-only pipeline and against the same declarative control stated as a Pandera
    schema. The same injection separates the mutations that change a reported number from the other
    inconsistencies and counts the increment that each kind of record read brings (Section 5.1,
    Tables 3–6). One relation compares a shot batch with the probability that the simulator computed
    for the recorded state, by an exact binomial tail with a stated false-alarm bound. It reads
    run-row columns, and what this paper supplies is the comparison and its calibration, not a
    capability that a validation library lacks. Seven relations written the same way for the record
-   of a second study, on a service billed per token, are measured against a pandera control on
+   of a second study, on a service billed per token, are measured against a Pandera control on
    that record as committed, on four faulty files that the study left, and on 12 injected faults
    (Sections 4.4 and 5.4, Table 13).
 2. **What a metered stack actually bills and actually refuses.** The two measurements are the
@@ -214,9 +214,9 @@ protocol.
 **Declarative data validation, testing without an oracle, and packaging.** Closer to P1's mechanism
 than to its subject, declarative data validation states expectations about a dataset and has a
 machine check them: Deequ [16] compiles constraints on completeness, uniqueness, admitted values,
-ranges and simple predicates into a single pass over the data, and pandera [17] and Great
+ranges and simple predicates into a single pass over the data, and Pandera [17] and Great
 Expectations [18] do the same for data frames. Their declarative part is a vocabulary of constraints over one table: completeness, type,
-admitted set, uniqueness, size, range, a predicate over the columns of a row, and—in pandera—a
+admitted set, uniqueness, size, range, a predicate over the columns of a row, and—in Pandera—a
 check over the whole frame. Both are extensible, and a user may register an arbitrary Python
 function as a check, so nothing here is beyond what such a tool can *run*. What P1 adds is a
 different thing: the expectations themselves, stated between the heterogeneous records of one run—the row, its artifact, the instance's reference, the pinned inputs and the provider's task ledger—and several of them leave the declarative vocabulary behind, because they recompute a quantity from
@@ -233,8 +233,15 @@ the data, by the group that built Deequ. Packaging, workflow, and experiment-man
 answer a different half: Snakemake [21] makes an analysis re-runnable from a declarative workflow and retries the steps that fail,
 RO-Crate [22] makes an artifact's metadata portable, ReproZip [23] packs an execution with the
 environment it needs, Sacred [24] records the configuration of every run, and DVC [25] versions
-data beside code. Each of them keeps a run reproducible or a configuration recoverable; none states what
+data beside code. Each of them keeps a run reproducible or a configuration recoverable, and the ones named here do not state what
 must be true of the numbers the run produced, which is what a reader of a benchmark has to check.
+Two lines of workflow research come closer. Workflow Run RO-Crate [44] records the inputs, the
+outputs, and the code of a workflow execution in one portable object, and several workflow managers
+write it; it is a container on which relations such as ours could be stated. Suetake et al. [45]
+validate a workflow result against an earlier execution of the same workflow, by checksum first and
+then by thresholds on features extracted from the outputs, and grade the agreement on a scale. Their
+comparison is between two executions; ours is between the heterogeneous records of one, which is
+what catches a single execution that was computed from the wrong input.
 
 **Reproducibility in quantum computing research.** Köster et al. [26] screened 127 papers by hand
 and about 5,000 automatically: 24.4 % release code, 64.5 % of released code fails to execute in a clean
@@ -297,7 +304,7 @@ to computational work by Plesser [40]. The three levels of P3 are levels of *cos
 reproduction, not of independence. Against ACM's badges [38], the package's deposit is
 *Artifacts Available*, and the README's per-OS instructions and pinned environment are what
 *Reusable* asks for. The three levels are not badge claims: *Results Reproduced* is defined as
-reproduction by a *different* team, and every run reported here is the authors' own, on a host of
+reproduction by a *different* team, and every run reported in this paper is the authors' own, on a host of
 their own. What the levels measure is the work such a team would face—what has to be installed,
 what has to be decided, how long each level takes, and which columns agree—with E-S3 run from a
 clean clone by a harness that may use nothing but the README. Read that way the three levels are
@@ -330,7 +337,7 @@ was built in response and what that mechanism was measured to do.
 - *The seven implementation defects.* There, defects that changed reported numbers. Here, each is
   placed beside the check that now holds its class—or beside a dash, for the four that no check
   holds (Section 6, Table 14)—and two of them are replayed as
-  injected faults whose detection is measured. Two further defects, of the record's writer and of its inputs (Section 6), are replayed as well, so 4 of the 10 injected faults come from something that happened.
+  injected faults whose detection is measured. Two additional defects, of the record's writer and of its inputs (Section 6), are replayed as well, so 4 of the 10 injected faults come from something that happened.
 - *The revised price snapshot.* There, the incident and the single-snapshot fix. Here, the fault that
   exposed the gap between naming an input and binding its values, and the reason for the content
   digest that now sits on every record (Section 5.1).
@@ -404,7 +411,7 @@ it.
 
 ![Fig. 1. The four files that describe a run and the 13 checks that bind them. A solid double-headed arrow is a relation between two files, named on the arrow; the relations that hold within one file are listed inside its box. A check with clauses that read different files appears once per clause (identities, seed-distinct); state-batch reads only the run row. The one dotted arrow is not a relation but the two controls of Section 4.1: the schema-only pipeline reads the run rows, the declarative schema the run rows and the reference row.](figures/fig_record_relations.pdf)
 
-**The relations.** Figure 1 places them. There are 13, each implemented as a function that returns the
+**The relations.** Figure 1 places them. Each of the 13 is implemented as a function that returns the
 rows on which it does not hold. Most are consistency conditions that a correct record satisfies
 outright; three clauses are diagnostics that a correct record can in principle trip, and they are
 marked as such below, so the set is 13 checks instead of 13 invariants. Section 4.1 lists them as the
@@ -425,7 +432,7 @@ one kind and carry more than one mark; where they do, the clauses are named.
    pinned statistics.
 6. *reference-input* **[E]**—the reference row is what those statistics give when the feasible
    set is enumerated again. It is worth separating from 4: *reference-row* compares two stored
-   copies of the same value, while this one compares a stored value with a freshly computed one. The
+   copies of the same value, whereas this one compares a stored value with a freshly computed one. The
    harness computes it bit for bit with no tolerance. On the two hosts the numerical study compared,
    the objective values of the enumeration were bit-identical and only quantities computed through
    the BLAS (the Sharpe ratio) and through libm (Q_τ) differed by a few units in the last place [1],
@@ -440,7 +447,7 @@ one kind and carry more than one mark; where they do, the clauses are named.
 9. *npz-internal* **[E/N/S]**—the artifact is self-consistent: the trajectory starts at the initial
    angles (bit for bit), the convergence curve ends at the final expectation (10⁻¹²), the stored
    probabilities are a sub-distribution, and the Hamiltonian scale on the row is the one in the
-   artifact. One further clause is a diagnostic instead of an identity: the final angles must differ
+   artifact. One additional clause is a diagnostic instead of an identity: the final angles have to differ
    from the trajectory's first point, which a run stopped at a stationary point could legitimately
    violate but which no run of this record does, and which is what an optimizer handed a
    non-differentiable array produces (Section 6, defect 1).
@@ -472,12 +479,12 @@ one kind and carry more than one mark; where they do, the clauses are named.
     which is what the `shot_seed` defect predicts, since that defect left the angles alone.
 13. *state-recompute* **[N]**—the state re-simulated at the recorded final angles reproduces the
     stored probabilities to 10⁻⁵ absolute; E1 ran in single precision on a GPU and the check in
-    double precision on a CPU, which agree to about 10⁻⁶, while a substituted state is off by O(1).
+    double precision on a CPU, which agree to about 10⁻⁶, whereas a substituted state is off by O(1).
 
 **What the three kinds mean for a reader of a finding.** A violation of an exact relation between two stored copies is a defect in the record: nothing but a wrong write produces it; where the exact relation recomputes (6), it presupposes the deterministic enumeration stated there, and a different host is the other explanation. A violation of a numerical relation is a
 defect unless the record was produced under conditions the tolerance does not cover, which is why
 each tolerance above is stated with the arithmetic it allows for. A violation of a statistical rule
-is a *suspicion*: a correct record can produce one, and the threshold says how unlikely that is. For
+is a *suspicion*: a correct record can produce one, and the threshold indicates how unlikely that is. For
 the binomial tails the bound is a union bound over the counts actually tested, at 2 × 10⁻⁹ each:
 this record carries two counts on each of 2,565 rows, so 5,130 tests bound the chance that any fires
 on a correct record at 1.03 × 10⁻⁵. The true rate is smaller, because the tails of a discrete
@@ -508,13 +515,12 @@ holds for the simulator arms this paper checks and is not claimed for hardware, 
 to be restated against a noise model or dropped.
 
 **What P1 prevents, automatically and otherwise.** Before it reads a number, the aggregation runs seven validation routines over the two CSVs—six in
-`v1.2`; one of the seven, the input relation, runs only when the pinned statistics for the record's
-window are on disk—and a record that fails one does not reach a table: `analyze_e1`
-names the routine and exits non-zero unless told `--allow-inconsistent`. Against the numbering
+`v1.2`; when the pinned statistics for the record's window are not on disk, the seventh, the input
+relation, reports itself as not verified, and the aggregation refuses on that as on a violation—and a record that fails one does not reach a table: `analyze_e1`
+names the routine and exits with a nonzero status unless told `--allow-inconsistent`. Against the numbering
 above, what runs is
 
-- five checks entire: 1 *schema*, 3 *penalty*, 4 *reference-row*, 7 *scorer*, and 5 *input-digest*
-  when the statistics are present—the relation that catches a record built from an input the
+- five checks entire: 1 *schema*, 3 *penalty*, 4 *reference-row*, 7 *scorer*, and 5 *input-digest*—the relation that catches a record built from an input the
   published statistics no longer hold (Section 5.1), which the first release of the gate did not run;
 - the binomial clause of 11 *state-batch*, whose false-alarm rate is stated above; and
 - a seventh routine for the range and ordering clauses that 7 and 10 carry and that Section 4.1's
@@ -534,8 +540,8 @@ checker cannot drift. Section 6 places each of the numerical study's seven defec
 **What P1 does not prevent.** A fault that preserves every relation is invisible: a consistent
 substitution of the input statistics *and* the reference *and* every run computed from them is a
 different, internally consistent experiment. The relations bind the record to itself and to the
-pinned inputs; they cannot say whether those inputs are the ones the experiment meant to use. Nor,
-for the committed record, can they say that the run read them at the time: the `input_digest` column
+pinned inputs; they cannot establish whether those inputs are the ones the experiment meant to use. Nor,
+for the committed record, can they establish that the run read them at the time: the `input_digest` column
 was appended to that record after the fact, computed from the statistics the package publishes
 (Availability), so it certifies that the published record and the published statistics correspond
 and not that a run in 2026-09 consulted the file now beside it. A record written with the column
@@ -629,22 +635,21 @@ with, and which columns are expected to differ across hosts (single-precision st
 every shot-derived column) and which are not (reference quantities, initial angles).
 
 **A flush bounds the loss only if it cannot be interrupted.** The per-run flush rewrites the whole manifest, so it bounds the loss at the run in flight only if
-the rewrite cannot be interrupted half-way, and a run's log line must follow its row instead of preceding it (both were otherwise in `v1.0`; Table 15, gap 4). Every result file, the cross driver's manifest included, is written by one function that
+the rewrite cannot be interrupted half-way, and a run's log line has to follow its row instead of preceding it (both were otherwise in `v1.0`; Table 15, gap 4). Every result file, the cross driver's manifest included, is written by one function that
 lands it with a single rename, and the run's line follows the record instead of preceding it; a
 test kills that function inside the write and asserts that what was on disk before is still there.
 The heartbeat is written after the rename, so a status of `RUNNING k/n` always names k rows that are
 on disk. Fault injection against the record cannot find this class of fault: the failure is in the
 *writer*, in a window no injected fault occupies.
 
-What that bound covers is one writer and one kind of interruption: the process is killed, the
-filesystem keeps what was renamed, and no second writer is appending to the same manifest. It is not
+What that bound covers is one writer and one kind of interruption: the process is killed, the filesystem retains what was renamed, and no second writer is appending to the same manifest. It is not
 a transaction over the manifest, the artifacts, and the status file together, and it is not a claim
 about durability after a power loss; each of those would need a different mechanism and a different
-test, and neither is evaluated here.
+test, and neither is evaluated in this paper.
 
 **The end state of a job is a written fact.** Flushing bounds the loss on interruption to one run;
-it says nothing about how long the interruption goes unnoticed, nor whether the file a reader
-aggregates is whole. The cross driver therefore keeps a status record beside its manifest
+it does not address how long the interruption goes unnoticed, nor whether the file a reader
+aggregates is whole. The cross driver therefore maintains a status record beside its manifest
 (`<manifest>.status.json`: `RUNNING` with a heartbeat after every run, the rows done of the rows
 planned and the last run id; `EXIT 0` or `FAILED code` at the end; a kill leaves `RUNNING` with a
 stale heartbeat, which is the stall; the heartbeat is written after the manifest, so the count it
@@ -659,16 +664,15 @@ because the driver writes the row before it beats and a kill between the two lea
 ahead. It is not waived by the flag that aggregates an unfinished run: that flag is for a job known
 to be incomplete, not for a file the record does not describe.
 
-`EXIT 0` says the driver reached the end of its loop with every planned run attempted and recorded,
+`EXIT 0` means that the driver reached the end of its loop with every planned run attempted and recorded,
 not that every run succeeded. A run that raises is recorded as a row with an `error:` status and
 counted in the record's `failed`, which the state line prints; `--resume` fills the gaps the
 manifest does not hold and does not retry those rows, because a recorded failure is an observation
 about a configuration and re-running it would replace that observation with a second attempt's.
 That is the opposite of what a workflow engine does—Snakemake [21] re-runs a failed rule, and
-Amazon Braket's Hybrid Jobs [42] let a new job start from the checkpoints a failed one saved—and
-deliberately so: a retry is the right answer when the failure is the environment's, and here it may
-be the configuration's, which is what the run was there to find out.
-Any other long job runs under a wrapper that keeps the same four states in a one-line file. Both date from gap 3 of Table 15, and the driver's record is exercised in Section 5.3.
+Amazon Braket's Hybrid Jobs [42] allow a new job to start from the checkpoints a failed one saved—and
+deliberately so: a retry is the right answer when the failure is the environment's, and in this project it may be the configuration's, which is what the run was there to find out.
+Any other long job runs under a wrapper that maintains the same four states in a one-line file. Both date from gap 3 of Table 15, and the driver's record is exercised in Section 5.3.
 
 **A device's availability is a written fact too.** A hardware observation that depends on a device being online is not retried by hand: a poller records the device status at a fixed interval, launches the observation once when the status is `ONLINE`, and gives up after a stated number of days; its log is the record of how long the device was unavailable (Section 5.2 reports one such wait).
 
@@ -728,11 +732,11 @@ sample whose reach this evaluation therefore does not measure (Section 5.1). E1 
 precision on a GPU, so agreement to about 10⁻⁶ is expected and a swapped state is off by O(1).
 
 **Faults.** Ten, each applied to an in-memory copy of the record (Table 1). Four reproduce defects
-that occurred in this project; six are mix-ups a user of the code base can make. The harness's first
-pass is the clean record, on which every check must return nothing.
+that occurred in the project; six are mix-ups a user of the code base can make. The harness's first
+pass is the clean record, on which every check has to return nothing.
 
 **Table 1. Injected faults. Each changes only the records its row names, leaving the rest of the copy
-as committed; "the row" is the run row and "the artifact" its `.npz`. Section 5.1 says where that
+as committed; "the row" is the run row and "the artifact" its `.npz`. Section 5.1 shows where that
 partial reach matters.**
 
 | Fault | What is changed | Origin |
@@ -757,14 +761,14 @@ is the tag Tables 3 and 4 report the family by.
 - *dtype*: the declared type of each column.
 - *set*: the admitted values of a categorical column.
 - *unique*: the run id, the (N, instance, penalty, seed) key, and the shot summary within one cell.
-- *single*: the expected number of rows, and the columns that must hold one value across the file
+- *single*: the expected number of rows, and the columns that have to hold one value across the file
   (the window, the specification version, the optimizer, the backend, the precision, the shot count).
 - *range*: probabilities between 0 and 1, counts non-negative, a probability sum of 1 ± 10⁻⁴.
 - *pair* and *band*: two columns of one row against each other—feasible shots ≤ shots, optimum
   shots ≤ within-τ shots ≤ feasible shots, P_opt ≤ P_τ ≤ P_F, rank ≤ |F|, f\* ≤ f of the best
   feasible shot—and, where the row computes the width itself, the feasible-shot fraction within
   five binomial standard deviations of final P_F. *conditional* is the same shape with the label
-  deciding which column the value must equal.
+  deciding which column the value has to equal.
 - *fk*: after a join with the reference table—which such a library can do, though Deequ's
   single-table vocabulary cannot—the instance quantities copied onto each run row equal the
   reference row they came from.
@@ -773,21 +777,21 @@ is the tag Tables 3 and 4 report the family by.
 the run table in pandas, and the same expectations are also built as a `pandera` schema and
 validated with the library (`es1_pandera_control.py`), so that what is reported is a run of the
 library and not a description of one. The vocabulary was taken from Deequ's constraint set [16] and
-from the built-in checks of pandera [17] (`equal_to`, `not_equal_to`, the four order
+from the built-in checks of Pandera [17] (`equal_to`, `not_equal_to`, the four order
 comparisons, `in_range`, `isin`/`notin`, `str_*`, `is_monotonic`, `unique_values_eq`, with
-nullability, dtype, uniqueness, and strictness declared on the schema); the schema was run on pandera
+nullability, dtype, uniqueness, and strictness declared on the schema); the schema was run on Pandera
 0.35.0, which needs no change to the pinned pandas or numpy and so sits in
 `requirements-control.txt` instead of in the reproduction's own pinned list. Deequ is not run: it
 would put a JVM in front of a CSV, and that is an argument about Deequ's dependencies and not about
-pandera's. The reading is deliberately
+Pandera's. The reading is deliberately
 generous: every
-constraint either tool can state over these columns is granted, including pandera's whole-frame
+constraint either tool can state over these columns is granted, including Pandera's whole-frame
 checks and a join with the reference table, which Deequ's single-table vocabulary does not offer. Two
 things are *not* granted, and they are the boundary the comparison measures: an expectation on an
 aggregate, because in this record the aggregates are the results being checked; and a custom Python
 function that opens another file—the artifact, the pinned statistics—because that function is the
 verification relation itself, and granting it would make the control a re-implementation of the
-treatment. What the control therefore measures is not what pandera can execute, which is anything,
+treatment. What the control therefore measures is not what Pandera can execute, which is anything,
 but how far an expectation stated in the declarative vocabulary over the run table reaches into this
 record. Section 5.1 reports what the two statements of the control detect. They agree everywhere, which shows that the two statements implement the same expectations; whether
 that set is the right boundary for the comparison is the separate question answered above. The *relations* configuration runs all 13. For each fault
@@ -796,7 +800,7 @@ numbers moved (per N and per penalty setting: the median g_off, median g_F, mean
 median final P_F, and the number of runs with an optimum hit)—that is, whether a reported metric would have changed had nothing flagged it.
 
 **Random mutations and column coverage.** The 10 faults are ours, which leaves the
-objection that the checks were written for them. Two further measurements use the same record and
+objection that the checks were written for them. Two additional measurements use the same record and
 the same checks. *Column coverage*: for every column of the run row, the reference row and the
 artifact (133 in all; the one that is empty on every row is reported as not applicable, and a
 mutation that lands on it in the random draw below is counted as undetected), one random cell is
@@ -807,14 +811,14 @@ perturbed by δ ∈ {10⁻⁹, 10⁻⁶, 10⁻³, 10⁻¹}; a cell replaced by a
 onto another row; a row deleted; the penalty labels of a block permuted; a reference cell perturbed;
 an artifact element perturbed; two artifacts exchanged; one entry of the derived statistics
 perturbed; a column dropped), each applied to a copy and run through the cheap checks. Both were run
-three times, because the first pass's uncovered list told us which columns a further identity could
+three times, because the first pass's uncovered list told us which columns an additional identity could
 bind; the passes are reported in that order. Because the checks were developed against that draw, a
-fourth run of the mutation harness was made after they were frozen: 300 further mutations from the
+fourth run of the mutation harness was made after they were frozen: 300 additional mutations from the
 same operators with a different seed, run once, with nothing changed in the checks afterwards.
 
 *A fault injected by re-running.* The three operators that reach outside the run table edit a record
 that already exists, so none of them can move a headline number, which is a function of the run
-table alone. The fault that this project encountered—rows computed from an input the published
+table alone. The fault that the project encountered—rows computed from an input the published
 statistics no longer hold—is injected the way it happened: one mean return of the pinned
 statistics is perturbed by a relative δ ∈ {0, 10⁻⁹, 10⁻⁶, 10⁻³, 10⁻¹}, every row of two N = 12
 instances is re-run from the perturbed file (every penalty setting the specification gives them,
@@ -823,10 +827,10 @@ read beside the *published* statistics. Two instance pairs with no instance in c
 each perturbing a different asset that both of its instances hold: instances 0 and 1 (60 runs)
 and instances 2 and 3 (45 runs, because one of the two has A_crit = 0 and the cross runs
 three penalty settings there instead of six). Two conditions are checked before any number is read,
-because the first three attempts at this experiment failed them silently: the re-run must hold the
+because the first three attempts at this experiment failed them silently: the re-run has to hold the
 backend, precision, steps, depth, shots, and optimizer the committed record holds, or the splice is
-visible to a uniformity check and the experiment measures the backend; and it must cover each
-instance entirely, or the instance's remaining rows keep the old digest beside the new reference.
+visible to a uniformity check and the experiment measures the backend; and it has to cover each
+instance entirely, or the instance's remaining rows retain the old digest beside the new reference.
 The measures are the re-run rows whose stored state differs from the committed ones, the headline
 numbers moved and the largest relative change among them, the relations that fire, and both
 statements of the declarative control; the δ = 0 rung is the control for the re-run itself.
@@ -873,13 +877,13 @@ limit, the denial targeted at the project's IAM user; Lambda images built for x8
 arm64, which changes nothing in behavior), and the cheapest SV1 task—a Bell circuit at 10 shots,
 billed at the 3 s minimum, $0.00375—was submitted sequentially, each after the previous had
 completed, as a variational loop would, until the service denied `CreateQuantumTask` or 400 tasks
-had been created (`es2_observe_cost_control.py`). After the first denial the loop kept submitting
-until three further denials had been returned, about two minutes, to see whether the denial held;
+had been created (`es2_observe_cost_control.py`). After the first denial the loop continued to submit
+until three additional denials had been returned, about two minutes, to see whether the denial held;
 the tasks the service accepted in that interval are the "after the first denial" count and are
 included in the created total. The measures are the tasks created after the list-price running total
 crossed the limit, after the alarm fired, and after the first denial.
 
-**Measures.** The stage at which the run stops (`cli`; `constructor`; `pre-submit`, where the misconfiguration is removed before the call reaches the device; `service`, where the cap rejects a task; `submitted`, where every task executes); the tasks that would reach the service, the tasks billed, and the list-price bill at Amazon Braket's prices as billed to this project in August 2026 and unchanged on the pricing page at the time of writing [43] (IonQ: $0.30 per task + $0.08 per shot; SV1: $0.075 per minute with a 3 s minimum per task, and a sampling task ran 0.11 s); whether a usable result exists; and whether the baseline file survived. Prices change; the counts are the measurement, and every
+**Measures.** The stage at which the run stops (`cli`; `constructor`; `pre-submit`, where the misconfiguration is removed before the call reaches the device; `service`, where the cap rejects a task; `submitted`, where every task executes); the tasks that would reach the service, the tasks billed, and the list-price bill at Amazon Braket's prices as billed to the project in August 2026 and unchanged on the pricing page at the time of writing [43] (IonQ: $0.30 per task + $0.08 per shot; SV1: $0.075 per minute with a 3 s minimum per task, and a sampling task ran 0.11 s); whether a usable result exists; and whether the baseline file survived. Prices change; the counts are the measurement, and every
 dollar figure in this paper is a count times one of those three prices, so a reader re-prices it from
 the count. The structural cells run the committed code; the `none` cells run the same code with the guards removed as the configuration list above states, so a guard that stopped firing would move a cell. One guard of Section 3.2 is not among them and is not a stage in the vocabulary
 above: the acknowledgement of the estimate is on the `run_experiment` command line, and this harness
@@ -916,7 +920,7 @@ removed and the network unreachable (an unreachable proxy), which is a package w
 statistics in the hands of a reader without the price snapshot; and the E2 aggregation—the numerical study's comparison of the optimized state with a uniform draw over the feasible set, which reads every run's stored probabilities—without the
 per-run artifacts, which are deposited separately (Zenodo, ≈100 MB).
 
-**Other machines.** Level 1 was then run by hand on three further environments—Windows (Git Bash,
+**Other machines.** Level 1 was then run by hand on three additional environments—Windows (Git Bash,
 Python 3.12), macOS (3.12) and Google Colab (3.13.15, three times)—from the same tag and the same
 written instructions, installing `requirements.txt` (the minimum versions) instead of the pinned
 `requirements-repro.txt`, which is CUDA-Linux only. These runs test whether the instructions carry to
@@ -951,10 +955,11 @@ to its inputs, a derived value is recomputed, and two records that should agree 
 - *launches*—one writer visits the profiles in order, so the file's profile order reverses once for
   each further launch that contributed rows; the ledger says how many launches did.
 
-**Control.** A pandera schema over the row file: presence, type, admitted set, range, uniqueness of
+**Control.** A Pandera schema over the row file: presence, type, admitted set, range, uniqueness of
 the profile key, and three one-row predicates (a feasible row carries a score, an infeasible row
 carries none, and a feasible row's picks are K distinct members of the universe). It reads nothing
-outside the row file.
+outside the row file. A second statement of it adds the one further fact that a schema over the row
+file can be given, the number of rows the arm holds.
 
 **Three parts.** *Clean*: every check on the five committed arms. *Historical*: that study met three
 incidents before any relation existed for it—a file written by three launches, which holds 839 rows
@@ -968,7 +973,11 @@ faults edit a finished record. Three happen before the scorer and the summary ru
 second writer, a profile table from another seed, and answers cut before the pick—and for those the
 derived parts are recomputed after the fault, as the pipeline would have computed them, so that the
 record agrees with itself. A check detects a run when its findings differ from its findings on the
-clean arm, and a run moves a headline when a cell of the arm's summary changes.
+clean arm, and a run moves a headline when the arm's summary, computed again from the rows as the
+fault left them, differs in a cell from the clean arm's, or when a count in the stored summary was
+itself edited. The first is what a re-aggregation would publish and the second what the stored
+summary already says; both are measured apart from what is detected, and a fault that edits rows
+leaves the summary file as it was.
 
 **What E-S4 does not test.** The seven relations and the 12 faults have the author of E-S1's, who
 wrote the relations after the three incidents; the service is a second one of the same provider;
@@ -1010,12 +1019,12 @@ Where a headline number moves, a declared expectation over the run
 table is nearly the relations' equal: of 600 random mutations, 52 move one, and the relations catch
 51 of them against the declarative control's 49 (Table 4). That closeness does not extend to the
 table as a whole: of the 432 mutations that edit the run or reference table, the relations catch 346
-and the control 167, and Table 5 says where the difference comes from—128 of it from clauses that
+and the control 167, and Table 5 shows where the difference comes from—128 of it from clauses that
 read nothing the control does not read, expectations the control did not declare; 12 from
 recomputing portfolio metrics from the pinned statistics; and 39 from comparing the edited table
 with the artifact. Of the 168 mutations confined to a file the table does not hold, the control
-catches none and the relations 135, 53 of them through the digest of the inputs and the rest by
-reading the artifacts. And the fault that this project encountered, a record re-run from a revised input, moves published numbers from δ = 10⁻⁶ up, leaves every
+catches none and the relations 135, 51 of them through the digest of the inputs and the rest by
+reading the artifacts. And the fault that the project encountered, a record re-run from a revised input, moves published numbers from δ = 10⁻⁶ up, leaves every
 expectation over the table satisfied up to a tenth of a mean return (Table 6), and was passed by the aggregation gate as first released; the gate now refuses it (Tables 3–6).
 
 The clean record passes all 13 checks. Table 3 gives the matrix.
@@ -1024,7 +1033,7 @@ The clean record passes all 13 checks. Table 3 gives the matrix.
 stage order; "moved", how many of the 30 headline numbers changed (three sizes × two penalty
 settings, A_heur and A_margin, × five metrics; Section 4.1). Naive and Declarative are the controls
 of Section 4.1, and the declarative entry names the families of that section that fire; stated as a
-pandera schema, the same vocabulary returns the same verdict and families on every row. For
+Pandera schema, the same vocabulary returns the same verdict and families on every row. For
 batch_from_initial the first failing check is the injection's (the row no longer matches its
 artifact); the defect it replays kept the two in agreement, and the check that sees it as it
 occurred is state-batch (Section 5.1).**
@@ -1053,7 +1062,7 @@ one (shot_seed_noop) reaches the statistical stage, where it fails both the batc
 the diagnostic that two seeds should carry two batches. The harness records what each check costs on
 each record (`paper02_es1_finding_counts.csv`), and the spread is three orders of magnitude: on the
 clean record the schema takes 0.009 s, the whole set 46.6 s, and most of that is the three checks
-that derive rather than compare—reference-input re-enumerates every feasible set from the pinned
+that derive instead of compare—reference-input re-enumerates every feasible set from the pinned
 statistics (10.5 s), identities recomputes every derived column (10.3 s), and state-recompute
 re-simulates the sampled states (13.1 s). The two that re-derive from outside the record—reference-input and state-recompute—are redundant for every fault: each confirmed a fault a
 cheaper check had already flagged.
@@ -1083,7 +1092,7 @@ batch_from_initial and three under shot_seed_noop.
 *Where an expectation stated over the table stops.* The declarative control of Section 4.1—the
 vocabulary of a data-quality library over the run table, applied generously—catches 8 of the
 10 faults where the schema-only pipeline catches one: both pasted rows, because each makes a column
-take two values where the file must hold one (`data_start` and `data_end`; `optimizer` and `steps`);
+take two values where the file has to hold one (`data_start` and `data_end`; `optimizer` and `steps`);
 the stale reference, after a join with the reference table; the dropped column; the evaluator fed
 the QUBO matrix, where f of the best feasible shot falls below the instance's optimum on 2,463 rows
 and g_F turns negative; the relabelled penalty, as a conditional equality between a label and a
@@ -1095,16 +1104,16 @@ recomputing a content digest of the pinned file, and the exchanged angles inside
 the stored trajectory no longer begins at the recorded initial angles (`npz-internal`, confirmed by
 `state-recompute`)—neither value is in the table, so no predicate over its columns reaches either,
 however expressive. That increment is narrow: everything else the control reaches is a relation we
-would now declare rather than write by hand, and, as Section 4.1 sets the comparison up, the
-8-against-10 says where a *declared* expectation over the run table reaches in this record, not
+would now declare instead of write by hand, and, as Section 4.1 sets the comparison up, the
+8-against-10 shows where a *declared* expectation over the run table reaches in this record, not
 that a library could not run these two checks as custom code.
 
 *The control, run as the library.* That 8-of-10 is the vocabulary written out in pandas, and a
 reader may reasonably ask whether a boundary we drew ourselves is a fair stand-in for the library
-they would reach for. Built as a `pandera` schema and validated with pandera 0.35.0, the same
+they would reach for. Built as a `pandera` schema and validated with Pandera 0.35.0, the same
 expectations return the same verdict on all 11 rows of Table 3—the same eight faults, the same
 two missed, and the same families firing on each—and no finding on the committed record. On the
-mutations the agreement holds per operator and in both draws: 81 of 300 here and 86 of 300 in the
+mutations the agreement holds per operator and in both draws: 81 of 300 in the main draw and 86 of 300 in the
 held-out draw, the counts the written-out control reaches, and none of the 168 mutations that touch
 a file the table does not hold. The two faults both statements of the control miss, a perturbed
 input statistic and an exchanged pair of angles, are missed for the reason the boundary names:
@@ -1133,7 +1142,7 @@ These cases require different kinds of evidence, which is why the record stores 
 is how the `shot_seed` defect was actually settled, by comparing two sweeps that should have
 differed and did not.
 
-*Two more records, injected into.* Everything above—the 10 faults, the pandera comparison, the
+*Two more records, injected into.* Everything above—the 10 faults, the Pandera comparison, the
 600 mutations and the tier count—is a measurement on one record. The same harness was then run,
 changed only in which record it loads, on two sibling records the same driver produced: the
 prior-window replication E5 (300 runs; a different market window, so different pinned statistics,
@@ -1141,11 +1150,11 @@ references, and digests) and the L-BFGS-B arm of E3 (300 runs; a different optim
 have the same shape, so the seeded draw gives them the same 600 mutations, and what differs is the
 record they land on. On both, the 10 faults are detected 10 of 10, each by the same first
 relation as on the main record; the declarative control catches the same eight and misses the same
-two; and the pandera schema agrees with the hand-written control on every row of the matrix and on
+two; and the Pandera schema agrees with the hand-written control on every row of the matrix and on
 every mutation. Of E5's 600 mutations 486 are detected (82 % and 80 % in the two draws), of the
 L-BFGS-B arm's 490 (83 % and 80 %). Of the 93 E5 mutations that move a headline number the relations
 catch 92 and the control 90; of the arm's 95, 94, and 93. Of the 170 that reach outside the table, in
-each record, the relations catch 131 and 133 and the control none; the tiers of Table 5 detect 8, 9, 10, and 10 of the faults on both; inside the run table 291, 302, 355, and 355 of 430 on E5 and 292, 303, 357, and 357 of 430 on the arm; outside it 0, 55, 131, and 131 on E5 and 0, 54, 133, and 133 on the arm. The one headline-moving miss on each is the same 10⁻⁹ perturbation of a feasible-shot fraction
+each record, the relations catch 131 and 133 and the control none; the tiers of Table 5 detect 8, 9, 10, and 10 of the faults on both; inside the run table 291, 302, 355, and 355 of 430 on E5 and 292, 303, 357, and 357 of 430 on the arm; outside it 0, 53, 131, and 131 on E5 and 0, 53, 133, and 133 on the arm. The one headline-moving miss on each is the same 10⁻⁹ perturbation of a feasible-shot fraction
 as on the main record. Three perturbed input statistics per record are not detected, and should not
 be: each is a covariance entry of two assets that no instance of these records holds together—10
 instances per size cover 1,170 of the 1,225 asset pairs where the main record's 30 cover all—and the digest binds the inputs a run read, not the file. The mutation files carry the suffixes
@@ -1173,7 +1182,7 @@ changes a cell of Table 3.
 columns (of 133 columns, one is empty on every row). Before the evaluation they bound 47; the
 identity check of Section 3.1, written in two rounds in response to the first coverage pass, binds
 63 that no other relation does, and four more (`p_layers`, `steps`, `stepsize`, `status`) joined the
-manifest relation's list of columns that must hold one value across the file. Table S2 of the
+manifest relation's list of columns that have to hold one value across the file. Table S2 of the
 supplement gives the three passes. The 18 columns that remain uncovered are of three kinds: seven only a re-simulation can bind (the full-state expectations at the initial and final angles and the interior of the trajectory and of the convergence curve), eight record *how long* or *how many* instead of *what* (timings and evaluation counts), and three could be bound and are not (the best shot including infeasible ones, the objective of every feasible solution, and a best-expectation column that is empty on all but 10 rows). Of the 300 random mutations, 236 (79 %) were detected; of the 26 that moved a
 headline number—the mutations that would have changed something the paper reports—**25 were
 caught**, and the one that was not moved a feasible-shot fraction by 10⁻⁹ relative, which moved a
@@ -1182,15 +1191,14 @@ labels, 5 deleted rows and 2 copied metrics—so the figure is mostly about thre
 a block of the record at once.
 
 The declarative control detects 81 of the 300, and **24 of the 26 that move a headline** against the
-relations' 25. On this mutation set it is barely worse, and Table 4 shows why: what moves a headline
-here is a block of the table changing at once, which an expectation over the table sees. The two separate
+relations' 25. On this mutation set it is barely worse, and Table 4 shows why: what moves a headline in this evaluation is a block of the table changing at once, which an expectation over the table sees. The two separate
 elsewhere. Of the 52 perturbed artifacts, the 15 exchanged artifacts and the 24 perturbed inputs—91 mutations that touch a file the table does not contain—the control detects none and the
 relations detect 71. None of those 91 moved a headline number, and that is not a fact about the draw: the headline
 numbers are computed from the run table alone, and these three operators change an artifact or a
 pinned statistic and leave every row as it was, so none of them *can* move one. The gap this leaves
 is real and Section 5.1 closes it, in Table 6, with a fault that does move a headline—one
 where the wrong input produced the rows instead of being edited beside them, which is the shape
-the two defects of this project that moved reported numbers actually had. Detection depends on magnitude as the tolerances say it should: 100 % for a count moved by one, 79–81 % at 10⁻⁶ to 10⁻¹, 47 % at 10⁻⁹, which is the relative tolerance itself (Table S4 of the supplement gives the counts for both draws). Of the 64
+the two defects of the project that moved reported numbers actually had. Detection depends on magnitude as the tolerances imply: 100 % for a count moved by one, 79–81 % at 10⁻⁶ to 10⁻¹, 47 % at 10⁻⁹, which is the relative tolerance itself (Table S4 of the supplement gives the counts for both draws). Of the 64
 missed, 38 touch the unbindable columns above, 19 are 10⁻⁹ perturbations of bound columns, and seven
 sit inside a stated tolerance (a probability sum of 1 ± 10⁻⁴ replaced by another row's; an interior
 value of the stored f that is neither an extremum nor the selected solution). Every operator that
@@ -1211,8 +1219,8 @@ record.
 
 **Table 4. 300 random mutations by operator, final pass. "Declarative" is the control of Section 4.1
 on the same mutations; "Moved" counts the mutations that changed a headline number and "Missed"
-those of them the relations did not catch. The last row is the held-out draw. Run as a pandera schema instead of being written out, the control detects the same number for every operator of both draws:
-81 here and 86 in the held-out one.**
+those of them the relations did not catch. The last row is the held-out draw. Run as a Pandera schema instead of being written out, the control detects the same number for every operator of both draws:
+81 in the main draw and 86 in the held-out one.**
 
 | Operator | n | Detected | Declarative | Moved | Missed |
 |---|---:|---:|---:|---:|---:|
@@ -1238,28 +1246,34 @@ first whose clauses detect it. A check whose clauses read different files appear
 | Tier | Clauses | Faults (10) | Inside the table (432) | Outside (168) |
 |---|---|---:|---:|---:|
 | T1 table + reference | schema, manifest, penalty, reference-row, scorer, state-batch, identities (table clauses), seed-distinct (angle clause) | 8 | 295 | 0 |
-| control (same files) | the eight families of Section 4.1 as a pandera schema | 8 | 167 | 0 |
-| T2 + pinned statistics | input-digest, reference-input, identities (portfolio metrics) | 9 | 307 | 53 |
+| control (same files) | the eight families of Section 4.1 as a Pandera schema | 8 | 167 | 0 |
+| T2 + pinned statistics | input-digest, reference-input, identities (portfolio metrics) | 9 | 307 | 51 |
 | T3 + artifacts | row-npz, npz-internal, seed-distinct (batch clause), identities (artifact clauses) | 10 | 346 | 135 |
-| T4 + re-simulation | state-recompute (a sample of 15 runs) | 10 | 346 | 135 |
+| T4 + re-simulation | state-recompute (15 fixed runs) | 10 | 346 | 135 |
 
-*What each kind of record buys.* Thirteen relations detecting 10 of 10 says how many checks there
-are, not which records they need. Table 5 re-counts every detection by the record the detecting
+*What each kind of record buys.* Thirteen relations detecting 10 of 10 indicates how many checks there are, not which records they need. Table 5 re-counts every detection by the record the detecting
 clause read, in four nested tiers, with the declarative control on the row of the files it reads.
 Table 5 shows four things. Binding the input by a digest adds
-one injected fault and 53 of the 168 mutations outside the table; reading the artifacts adds the
-last fault and 82 more. Inside the table, T1 alone—the same two files the control reads—detects
+one injected fault and 51 of the 168 mutations outside the table; reading the artifacts adds the
+last fault and 84 more. Over the 600 mutations as a whole the relations detect 481 and the control
+167. The cheapest form of the second tier carries most of it: `input-digest` alone fires on 2 of the 10
+injected faults and on all 51 mutations of the pinned statistics. It is one hash per instance, taken
+over the instance's slice of the pinned statistics, carried on the reference row and on every run
+row of the instance, and compared with the hash of that slice as the pinned file gives it now. Those 51 are all that the second tier adds outside the table. A clause is assigned to a tier by
+every record that it reads: the clause of identities that recomputes the Sharpe ratio of the
+optimum takes the optimum's index from an artifact and the means and covariances from the pinned statistics, so
+the 2 exchanged artifacts on which it fires are counted at T3. Inside the table, T1 alone—the same two files the control reads—detects
 295 where the control detects 167, so most of what the relations add there is not a kind of record
 but a vocabulary: identities the control's eight families do not state, which a validation library
 could declare as readily as we wrote them. Against that, T4 adds nothing to T3 anywhere in this evaluation, and this count could not have shown
 it adding much: the re-simulation samples 15 of the 2,565 runs (Section 4.1), so a mutated
-artifact meets it with probability 0.6 %, and its reach is not measured here; and T1's 8 of 10
+artifact meets it with probability 0.6 %, and its reach is not measured in this paper; and T1's 8 of 10
 faults are the control's eight, so 5 of the 13 relations—schema, manifest, penalty,
 reference-row and scorer—are a re-statement in our own code of what a validation library checks.
 
 *A fault a stored record cannot hold.* Everything above edits a record that already exists, and the
 headline numbers are a function of the run table, so the three operators that reach outside it
-cannot move one. The fault that this project encountered does—the provider revised a price between
+cannot move one. The fault that the project encountered does—the provider revised a price between
 runs—and the re-run injection of Section 4.1 is its replay. Inside the table the spliced record is
 consistent: every row of each instance carries one input digest, and it is the digest of its own
 reference row.
@@ -1270,8 +1284,7 @@ every difference below is the perturbation. At 1e-9 the inputs differ, 46 of the
 of the first pair and 32 of the 45 of the second carry a different state, and the
 headline numbers moved none of the 10 in either: the relations report a record built from the wrong
 input *before* a reader would see it in a published number. From 1e-6 the headline numbers move—3 of the 10 in the first pair at 1e-6 and 1e-3, one and then two in the second—and at 1e-1
-5 of the 10 in both. Which relations fire differs between the pairs in a way that says what they
-read: in both, `input-digest` and `reference-input`, the two that re-derive from the pinned
+5 of the 10 in both. Which relations fire differs between the pairs in a way that shows what they read: in both, `input-digest` and `reference-input`, the two that re-derive from the pinned
 statistics, fire at every δ from 1e-9; in the first pair `state-recompute` joins them at 1e-1 and in
 the second it never does, which is its sample and not the perturbation: the sample always holds
 instance 0's A_heur seed-42 run, which the first pair re-ran and the second did not (Section 4.1).
@@ -1283,8 +1296,7 @@ portfolio, and fires in the second because 7011.T is in instance 3's. How far th
 moved is the next column, and it is small: the largest relative change is 2.9·10⁻⁵ and 2.5·10⁻⁵ at
 1e-6 and 8.6·10⁻³ and 1.1·10⁻² at 1e-1 (in the first pair, the median final P_F at A_margin); the optimum-hit count at A_margin—one of the two integers among the 10—goes from 118 to 117 in the first pair. **No ordering or conclusion of the numerical study reverses at any of these magnitudes, and
 this experiment does not claim one does.** What it claims is narrower and is the point: a record
-built from an input the published statistics do not hold reaches a published table, changes what
-that table says, and leaves every expectation over the table satisfied. **At every magnitude,
+built from an input the published statistics do not hold reaches a published table, changes what that table reports, and leaves every expectation over the table satisfied. **At every magnitude,
 including a tenth of a mean return, neither statement of the declarative control reports anything at
 all.** Where detection by the relations depends on magnitude as Table 4 shows, detection by an
 expectation over the table does not depend on it, because the magnitude is not what puts the
@@ -1295,13 +1307,14 @@ tested, each with a different revised asset.
 
 *And whether the routine gate stops it.* The two relations that catch this fault re-derive from the
 pinned statistics, and the aggregation gate as first released (six routines, `v1.2`) ran neither: on
-the spliced records of Table 6 it reported nothing, in 2.6 s, while `input-digest` alone reports
+the spliced records of Table 6 it reported nothing, in 2.6 s, whereas `input-digest` alone reports
 every spliced row and reference in 0.4 s on the N = 12 block of 765 rows the ladder uses (1.2 s on
 the whole 2,565-run record). The division had been drawn by what a clone can execute, since a
 reproduction carries no pinned statistics it has not fetched; it was not a cost argument, and the
 first review of this manuscript named it as the gap it was (Table 15, gap 9). The gate now runs
-`input-digest` whenever the statistics for the record's window are on disk, which the released
-package's are: on the same spliced records it refuses every perturbed rung—62 findings on the
+`input-digest`, and it fails closed: when the statistics for the record's window are not on disk it
+reports the relation as not verified and refuses, as it does on a violation. The released
+package's statistics are on disk: on the same spliced records it refuses every perturbed rung—62 findings on the
 first pair and 47 on the second, every re-run row and both reference rows, in about 2.2 s—and
 reports nothing at δ = 0, with no warning from the correlation diagnostic at any rung. P1's reach is in two parts: these 13 relations detect the faults of
 Tables 3 and 6, and seven validation routines over selected clauses of them stand between an edited
@@ -1390,7 +1403,7 @@ driver's 50 steps, priced at the list rate, with nothing of either sum ever bill
 
 The cap stops the same runs after six tasks of $8.30 with nothing to show—the first gradient of
 the first step needs 177—which at $49.80 is a cheap failure but a failure; and the cap is blind to
-the simulator fallback that actually occurred in this project (177 to 921 tasks, $0.66 to $3.45, and
+the simulator fallback that actually occurred in the project (177 to 921 tasks, $0.66 to $3.45, and
 4.7× the wall-clock of the corrected run: 808 s between the pilot's first and last task against 172 s
 for the N = 8 run that replaced it, or 4.3× against that run's two later replicates). Conversely, the one correctly built call with an expensive default (one IonQ sampling task at 1,000 shots) passes every structural guard, because nothing about it is structurally wrong. Only the cap refuses it, and it does so because $80.30 exceeds $50, not because it can see that a thousand shots was a slip. The untagged run costs two tasks ($0.0075 at list price) and destroys
 the file the paper reads; no cap sees it.
@@ -1416,13 +1429,13 @@ is not runnable on demand, and the platform writes that fact down—but it leave
 the `service` cells of Table 8 as the provider's documented behavior, not as an observation of ours.
 
 **The third kind of control, observed twice.** Deployed as documented, the account-level solution metered nothing that its own record shows: its
-task-logger function failed on import in every invocation CloudWatch recorded for the first run—392 of 392, against the 400 tasks that run created; the record does not say where the other eight
+task-logger function failed on import in every invocation CloudWatch recorded for the first run—392 of 392, against the 400 tasks that run created; the record does not show where the other eight
 events went—because the Braket SDK pulls in a simulator whose numba-compiled
 functions try to write a cache beside the source and `/var/task` is read-only in Lambda. The
 running-cost alarms stayed `INSUFFICIENT_DATA`, no denial was attached, and 400 tasks ($1.50 at list
 price) were created against a $0.30 limit.
 The solution's own "task logger errors" alarm did fire, four minutes in—a detective control for the
-detective control, which nothing in the documented procedure says to watch. With one environment
+detective control, which nothing in the documented procedure tells the user to watch. With one environment
 variable added (`NUMBA_CACHE_DIR=/tmp/numba`; supplementary material, Section S1.2) the control behaved as designed, and the
 measurement was repeated five times with the running cost reset between runs (Table 9). In every
 run the list-price total crossed $0.30 at task 81 and the alarm fired 91–96 s later (one 60 s
@@ -1430,14 +1443,15 @@ evaluation period plus its phase); and the first `AccessDeniedException` came 7�
 alarm—that interval covers the alarm action attaching the deny policy and IAM's eventually
 consistent propagation of it, neither of which the record separates. The tasks created after the
 limit was crossed were **41–92 (median 47)**, after the alarm **6–56 (median 10)**, and after the
-first denial a further 1–5 slipped through before the denial held. The residue the documentation
+first denial an additional 1–5 were accepted before the run stopped at its fourth denial; the runs do
+not show when the denial became permanent. The residue the documentation
 calls "a few" is therefore, for a sequential loop at 3–4 s per task, about 47 tasks in the median and
 twice that in one run of five—$0.18 to $0.35 on the simulator, median to maximum. Priced at IonQ's $8.30 per task the same
 counts would be $390 to $760, median to maximum, which is an illustration of what a residue of that size costs on
 hardware and not a prediction of what a QPU loop would overrun by: the residue is a count of tasks a
 3–4 s submission loop got in before a denial propagated, and on hardware both the submission rate and
-the queue are different. It is the order of magnitude that matters here, and it is what a cap of the
-second kind—had it existed for the device—would have stopped at $50. The structural guards do not apply here at all: each of these calls is
+the queue are different. It is the order of magnitude that matters in this comparison, and it is what a cap of the
+second kind—had it existed for the device—would have stopped at $50. The structural guards do not apply in these trials at all: each of these calls is
 correctly built, and P2's refusals act on how a call is built, not on how many are made (Section
 3.2). Two cells of the first repetition are not in the summary that
 run wrote, because the aggregation gained those fields afterwards; `es2_cost_control_aggregate.py`
@@ -1513,22 +1527,21 @@ The block changes two things at once—the host and the precision—so it bounds
 should expect instead of separating the two causes; a CPU run at single precision would separate
 them and is not part of the level the README defines. What reproduces bit for bit across hosts is
 what P1 binds the record to: the pinned inputs, the reference derived from them, and the seeded
-initial angles. What does not is what the numerical
-study said would not: 50 ADAM steps in single precision on one host and double on another end at
+initial angles. What does not is what the numerical study stated would not: 50 ADAM steps in single precision on one host and double on another end at
 different angles, the state quantities differ at the 10⁻⁴ level, and the shot columns are a
 different draw from a slightly different state. The README states this division in advance; the
 table measures it.
 
 *Interruption, on `v1.0`.* Seven runs had printed their completion line when the process was killed;
 six rows were on disk. That measurement is of the released `v1.0`, whose flush rewrote the manifest
-in place, so the six rows survived because the kill fell outside the rewrite rather than because it
+in place, so the six rows survived because the kill fell outside the rewrite instead of because it
 could not fall inside it. What an interruption costs either way is the run in flight and its
 artifact: the `.npz` is written before the row, so a kill between the two leaves an artifact with no
 row—the resumed run rewrites it, and the row-npz relation would flag it if it did not. The seventh
 had completed its computation and not yet its flush, so the run in flight is the unit of loss and
 the flush granularity bounds it at one. The resumed run read the six rows, skipped their cells, and
 produced a file identical to the uninterrupted block in all 94 non-timing columns; the timing
-columns differ, as they must.
+columns differ, as expected.
 
 *Interruption, on `v1.2`.* The block interrupted on `v1.2` is a 12-run one—one instance, two
 seeds—and not level 3's 24, because what it measures is the status record and the resume
@@ -1583,7 +1596,7 @@ versions instead of the pinned ones, which is enough on its own to change a rend
 differs from the GPU host by a single case: the fallback test named above is skipped where `lightning.gpu` is
 installed and runs—and passes—where it is not, so the hosts without a GPU simulator report 365
 passed and 3 skipped against the GPU host's 364 and 4. Getting there on Windows needed four things
-the README did not say, and two of them are defects of the package, not of the reader's machine. (i) The package reads its own text files with the locale encoding; where that is not UTF-8—a Japanese Windows, where it is cp932—15 tests fail on the first em dash of the manuscript,
+the README did not state, and two of them are defects of the package, not of the reader's machine. (i) The package reads its own text files with the locale encoding; where that is not UTF-8—a Japanese Windows, where it is cp932—15 tests fail on the first em dash of the manuscript,
 and `PYTHONUTF8=1` is the reader's workaround. Every text open in the package now names its encoding;
 under a forced ASCII locale the suite goes from 15 failures to none. (ii) The README's setup line,
 `python -m venv .venv && . .venv/bin/activate`, assumed one shell and one layout. The Windows run was
@@ -1626,7 +1639,13 @@ relations four, and neither flags the cut answers.
 
 *Injected faults.* The relations detect 11 of the 12 faults in all 20 seeds, and the control detects
 one, the repeated rows, through key uniqueness (Table 13). Of the 240 runs, 140 move a headline; the
-relations detect 120 of them and the control 20. Five relations are each the only check that
+relations detect 120 of them and the control 20. Given the arm's row count, the control also
+detects the 10 dropped rows, which makes 2 of the 12 faults and 40 of the 140 headline-moving runs,
+and Table 13 shows that statement of it. The remaining detections need either a further record—the
+profile table's seed, the pinned statistics, the summary, or the ledger—or a recomputation specific
+to the application, which includes parsing again a text that the row file already holds. As in
+E-S1, the comparison is of the checks that were specified and not of what a validation library can
+express. Five relations are each the only check that
 detects some fault: score-recompute for an edited gap, aggregate for an edited summary cell, ledger
 for an edited count of kept calls, answer-parse for a text taken from another row, and
 profile-input for a profile table from another seed. In that last fault the scores and the summary
@@ -1640,8 +1659,10 @@ not hold the reason an answer ended. The service returns that reason with every 
 did not store it.
 
 **Table 13. E-S4: runs detected, of 20 seeds, for each fault injected into one arm of the second
-study's record (Sonnet 4.6 without the stated objective, 300 rows). "Moved" is the number of runs
-in which a cell of the arm's summary changes; "Control" is the pandera schema of Section 4.4; the
+study's record (Sonnet 4.6 without the stated objective, 300 rows). "Moved" counts the runs
+in which re-aggregating the faulted rows changes a cell of the arm's summary, or in which the
+stored summary itself is edited; "Control" is the Pandera schema of Section 4.4 given the arm's
+row count (without it the dropped rows read 0); the
 remaining columns are the seven relations in the order of that section (manifest, profile-input,
 answer-parse, score-recompute, aggregate, ledger, launches). The first nine faults edit a finished
 record; the last three happen before the scorer and the summary run.**
@@ -1652,7 +1673,7 @@ record; the last three happen before the scorer and the summary run.**
 | two answers exchange profiles | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 20 |
 | gap edited (× 1.1) | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
 | optimal flag flipped | 20 | 0 | 0 | 0 | 0 | 20 | 20 | 0 | 0 |
-| 10 rows dropped | 20 | 0 | 20 | 0 | 0 | 0 | 20 | 20 | 0 |
+| 10 rows dropped | 20 | 20 | 20 | 0 | 0 | 0 | 20 | 20 | 0 |
 | 10 rows from the other arm | 20 | 0 | 0 | 0 | 0 | 20 | 20 | 0 | 0 |
 | summary cell edited | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 |
 | ledger kept-calls edited | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
@@ -1674,7 +1695,7 @@ rows. Section S5 of the supplement gives the checks and the scripts (`experiment
 
 ## 6. Implementation defects: discovery and verification coverage
 
-Seven implementation defects were met during the numerical study [1, Sec. VI-C and
+Seven implementation defects were encountered during the numerical study [1, Sec. VI-C and
 Supplementary S-IX]; five of them changed reported numbers, and two did not—an exception on first
 use and a recovery step the study documents by hand (Table 14, rows 2 and 5). Table 14 lists how each was found at the time and which check of Section 3.1
 would flag it now, or a dash where none would; the last column names the E-S1 fault that replays it
@@ -1713,11 +1734,11 @@ numbers.
 Only the seventh was found by a relation that already existed as a check; the others were found by
 inspection, by exception or by an ad hoc comparison, and the relations were written afterwards so that
 the same class of defect would not need luck again. Four of the seven are still not held by any of
-the 13, and the table says so: an exception on
+the 13, and the table states so: an exception on
 first use is a failure and not a wrong number, a documented manual step is a step, the misread
 hardware schema produces a record that agrees with itself, and a step larger than the landscape's
 period does too. For the last two the record holds a *neighbouring* relation—solver against
-scorer, row against artifact—and the table distinguishes the two. Two further defects concerned the record's writer
+scorer, row against artifact—and the table distinguishes the two. Two additional defects concerned the record's writer
 and its inputs instead of a run: a CSV writer that took its header from the first row dropped 12 of 19 columns of one file without a message (replayed as column_drop; the writer now takes the
 union of keys), and a per-size price cache that held one file revised by the provider seven minutes
 after the others (replayed as price_perturbation; one snapshot per window now, and—from this
@@ -1730,27 +1751,25 @@ the reconstruction levels are measured on one application family, and the relati
 with one author (Section 5.4). Section 4.5 states what each evaluation's design leaves open: the faults and the
 mutation operators are ours, the held-out draw answers the objection that the relations were tuned
 to one draw but not that the operators select the faults they are good at, the QPU half of the cap
-is documented instead of observed, and E-S3's reader is a script on the author's host, as are the
-three further machines of Table 12—the written instructions carry to a machine they were not
+is documented instead of observed, and E-S3's reader is a script on the author's host, as are the three additional machines of Table 12—the written instructions carry to a machine they were not
 written on, not to a person. No one outside the project has run the package, so no independent reproduction has yet been performed.
 
-Nine gaps in the platform were found while writing this paper, by four instruments, and Table 15 lists them. Three came from the evaluations: the digest that bound the record to *which* inputs
-rather than to their values (E-S1); a failure without statistics or network that named nothing
+Nine gaps in the platform were found while writing this paper, by four instruments, and Table 15 lists them. Three came from the evaluations: the digest that bound the record to *which* inputs instead of to their values (E-S1); a failure without statistics or network that named nothing
 (E-S3); and a two-hour scan whose shell script crashed in its first minute and printed its
 completion marker anyway, read as success for nine hours—the job status record of Section 3.3 is
 the consequence. Four came from reading the drivers against the sentences this paper writes about
 them, and none of those four was found by an evaluation: the non-atomic flush, and three driver
-defects that each let a wrong record be published with exit status 0. One came from a reader who had
+defects that each allowed a wrong record to be published with exit status 0. One came from a reader who had
 only the package, and it is the one this paper's own thesis describes: the status record was a claim about a manifest that nothing compared to the manifest,
 so a 30-row block with one row deleted and `EXIT 0, 30/30` left in place published the medians
 of 29, and a duplicated row published 31 the same way. The same reading found the
-release missing a file this paper cites, left out by the package's own ignore rule while the export
+release missing a file this paper cites, left out by the package's own ignore rule, whereas the export
 printed one count for the files it selected and a smaller one for the files it committed. Both fixes are a check that refuses. The ninth came from the
 first review of this manuscript and was then measured (Section 5.1): the routine gate did not run
 the input relation, so a record built from a revised input reached a table unless the full checker
-was run by hand, while a correlation diagnostic with no false-alarm bound could refuse one. Eight
+was run by hand, whereas a correlation diagnostic with no false-alarm bound could refuse one. Eight
 are fixed in `v1.1` and shipped in `v1.2`; the ninth is in `v1.3`, the release this paper ships.
-Section 5.3's last paragraph says which of them `v1.0`, the release E-S3 evaluated at three levels,
+Section 5.3's last paragraph states which of them `v1.0`, the release E-S3 evaluated at three levels,
 does not have.
 
 **Table 15. The nine gaps in the platform found while writing this paper, by the instrument that
@@ -1795,15 +1814,14 @@ is why the numerical study stops where it does; reference-row only reads what th
 reference-input repeats the enumeration. Reading the artifacts—row-npz, npz-internal,
 seed-distinct's batch clause, the artifact clauses of identities—walks the stored probabilities
 over the feasible set, so both the storage and the walk grow with |F|. Re-simulating the state
-(state-recompute) is the experiment itself. A reader working at a size where enumeration is out of
-reach keeps the first kind and the digest, loses the reference comparisons and the artifact walk,
+(state-recompute) is the experiment itself. A reader working at a size where enumeration is out of reach retains the first kind and the digest, loses the reference comparisons and the artifact walk,
 and loses state-batch with them, since its two summary probabilities are sums over the feasible set
 that the record can no longer hold—a weaker record, not because the relations fail but because the
 objects they compare stop existing. We have not measured that regime, and a design for it would have
 to replace enumeration with something sampled, which is a different paper.
 
-One limit of P1 is not ours to remove here. A record is bound to its inputs by a digest of those
-inputs, which lets a reader detect a mix-up but not re-derive the inputs: the price snapshots
+One limit of P1 is not ours to remove in this paper. A record is bound to its inputs by a digest of those
+inputs, which allows a reader to detect a mix-up but not to re-derive the inputs: the price snapshots
 behind the derived statistics are third-party data that the package may not redistribute
 (Section 3.1), so the reproduction levels of Section 3.3 start from the statistics we publish and
 trust us for the step before them. The binding is verifiable only where the inputs are, and closing that gap needs a
@@ -1882,7 +1900,7 @@ result files of the measurements made after that tag, the gate of Section 3.1 wi
 the supplement, and the two screen-size renders regenerated after the level-1 pass (Section 5.3); the result CSVs E-S3 reads are unchanged. The package holds the platform; the three harnesses
 (`experiments/system_paper/es1_fault_injection.py`, `es1_random_faults.py`, `es2_guard_stages.py`,
 `es2_observe_cloud.py`, `es2_observe_cost_control.py`, `es3_reconstruction.py`) and the cost-control
-aggregation (`es2_cost_control_aggregate.py`); the declarative control stated as a pandera schema
+aggregation (`es2_cost_control_aggregate.py`); the declarative control stated as a Pandera schema
 and the two drivers that run it against the faults and against the mutation stream
 (`es1_pandera_control.py`, `es1_pandera_compare.py`, `es1_pandera_mutations.py`,
 with `requirements-control.txt`); the cost-control patch (`cdk/cost_control_patch/`); the job status module
@@ -1919,12 +1937,12 @@ algorithm contributes at a dominant penalty weight," manuscript and reproduction
 1.2, Zenodo, 2026, doi:10.5281/zenodo.24032941.
 
 [2] B. Weder, J. Barzen, F. Leymann, M. Salm, and K. Wild, "QProv: A provenance system for quantum
-computing," *IET Quantum Communication*, vol. 2, no. 4, 2021, doi:10.1049/qtc2.12012.
+computing," *IET Quantum Communication*, vol. 2, no. 4, pp. 171–181, 2021, doi:10.1049/qtc2.12012.
 
 [3] M. Gamage, O. Kinanen, J. Muff, and V. Stirbu, "Enhancing quantum software development process
 with experiment tracking," arXiv:2507.06990, 2025.
 
-[4] V. Stirbu and A. Meijer-van de Griend, "Observing the quantum compiler through automatic
+[4] V. Stirbu and A. Meijer van de Griend, "Observing the quantum compiler through automatic
 experiment tracking for Qiskit," arXiv:2608.05041, 2026.
 
 [5] J. Peltonen, V. Stirbu, T. Mikkonen, and C. Pautasso, "Toward standardized quantum provenance:
@@ -1997,8 +2015,7 @@ ease," in *Proc. ACM SIGMOD*, 2016, doi:10.1145/2882903.2899401.
 computational research," in *Proc. 16th Python in Science Conf. (SciPy)*, 2017,
 doi:10.25080/shinma-7f4c6e7-008.
 
-[25] Iterative, `iterative/dvc` — Data Version Control, software, accessed 9 Nov. 2026.
-https://dvc.org
+[25] Iterative, `iterative/dvc` — Data Version Control, software, accessed 9 Nov. 2026. The repository at `iterative/dvc` now redirects to `treeverse/dvc`. https://dvc.org
 
 [26] D. Köster, M. Franz, B. Zec, N. Hoess, R. Ramsauer, and W. Mauerer, "Works on my QPU:
 Reproducibility in quantum computing research," arXiv:2607.08348, 2026.
@@ -2008,8 +2025,7 @@ Reproducibility in quantum computing research," arXiv:2607.08348, 2026.
 doi:10.1109/SANER53432.2022.00148.
 
 [28] B. Ye, P. Liang, M. Tavassoli Sabzevari, and A. A. Khan, "Auditing empirical comparisons in
-quantum software," arXiv:2607.00516v1, 2026. Later versions carry the title "When 'A beats B' needs
-evidence: ClaimStab-QC for auditing comparative claims in quantum software" (v4, 6 Nov. 2026);
+quantum software," arXiv:2607.00516v1, 2026. Later versions carry the title "When A beats B needs evidence: CLAIMSTAB-QC for auditing comparative claims in quantum software" (v5, 11 Nov. 2026);
 the figures quoted here are v1's.
 
 [29] D. Köster and W. Mauerer, "Claim against measurement: Statistical artefacts in quantum error
@@ -2032,9 +2048,7 @@ https://docs.aws.amazon.com/braket/latest/APIReference/API_CreateSpendingLimit.h
 
 [33] Amazon Web Services, `aws-samples/cost-control-for-amazon-braket`, commit `19eaad6`, accessed
 27 Sep. 2026: EventBridge task-state events, Lambda, DynamoDB, CloudWatch and an IAM deny on
-`braket:CreateQuantumTask` (announced on the AWS Quantum Technologies Blog, 31 May 2023). The
-deployment measured in Section 5.2 is of that commit.
-https://github.com/aws-samples/cost-control-for-amazon-braket
+`braket:CreateQuantumTask` (announced on the AWS Quantum Technologies Blog, 31 May 2023). The deployment measured in Section 5.2 is of that commit. https://github.com/aws-samples/cost-control-for-amazon-braket/commit/19eaad6f5c34228b3d50887ee6ac903082f6e6ff
 
 [34] C. J. Anders, K. A. Nicoli, B. Wu, N. Elosegui, S. Pedrielli, L. Funcke, K. Jansen, S. Kühn, and
 S. Nakajima, "Adaptive observation cost control for variational quantum eigensolvers,"
@@ -2065,6 +2079,12 @@ accessed 9 Nov. 2026.
 https://docs.aws.amazon.com/braket/latest/developerguide/braket-jobs-first.html#braket-jobs-checkpoints
 
 [43] Amazon Web Services, "Amazon Braket pricing," accessed 9 Nov. 2026: IonQ Forte $0.30 per task
-and $0.08 per shot; on-demand simulators $0.075 per minute with a minimum billing duration of 3
-seconds. The same prices were billed to this project in August 2026.
+and $0.08 per shot; the SV1 on-demand simulator at $0.075 per minute, with a minimum billing duration of 3 seconds. The same prices were billed to the project in August 2026.
 https://aws.amazon.com/braket/pricing/
+
+[44] S. Leo et al., "Recording provenance of workflow runs with RO-Crate," *PLOS ONE*, vol. 19,
+no. 9, e0309210, 2024, doi:10.1371/journal.pone.0309210.
+
+[45] H. Suetake, T. Fukusato, T. Igarashi, and T. Ohta, "A workflow reproducibility scale for
+automatic validation of biological interpretation results," *GigaScience*, vol. 12, giad031, 2023,
+doi:10.1093/gigascience/giad031.

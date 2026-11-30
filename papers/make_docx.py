@@ -120,9 +120,10 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--sections", nargs="+", default=SECTIONS)
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--draft", default=str(DRAFT), help="the Markdown manuscript to take them from")
     args = ap.parse_args(argv)
 
-    md = DRAFT.read_text(encoding="utf-8")
+    md = pathlib.Path(args.draft).read_text(encoding="utf-8")
     title = next(ln[2:].strip() for ln in md.split("\n") if ln.startswith("# "))
     out = pathlib.Path(args.out)
     page = html(title, sections(md, args.sections))
