@@ -185,9 +185,9 @@ the record already held.
 | the account-level cost control as documented, the deployment that metered nothing (Section S11.2) | 400 | $1.50 |
 | the same control with its import fixed, the five repetitions of Table 5 of the main text | 671 | $2.52 |
 | the IonQ spending-limit probe: limit created, device never online (Section S11.2) | 0 | $0.00 |
-| **this paper** | **1,249** | **$4.69** |
+| this paper | 1,249 | $4.69 |
 | the numerical study [33]: SV1 and IonQ arms, 2026-08 to 2026-09 | — | $37.90 |
-| **the project on Amazon Braket, to date** | — | **$42.59** |
+| the project on Amazon Braket, to date | — | $42.59 |
 
 ## 7. Where each misconfiguration stops, as a figure
 
@@ -687,8 +687,8 @@ those of them the relations did not catch. The last row is the held-out draw. Ru
 | two artifacts exchanged | 15 | 15 | 0 | 0 | 0 |
 | derived statistic perturbed | 24 | 24 | 0 | 0 | 0 |
 | column dropped | 27 | 25 | 12 | 1 | 0 |
-| **all** | **300** | **236 (79 %)** | **81** | **26** | **1** |
-| **all, held-out draw (seed 7, relations frozen)** | **300** | **245 (82 %)** | **86** | **26** | **0** |
+| all | 300 | 236 (79 %) | 81 | 26 | 1 |
+| all, held-out draw (seed 7, relations frozen) | 300 | 245 (82 %) | 86 | 26 | 0 |
 
 
 *What each kind of record buys.* Thirteen relations detecting 10 of 10 indicates how many checks there are, not which records they need. Table 2 re-counts every detection by the record the detecting

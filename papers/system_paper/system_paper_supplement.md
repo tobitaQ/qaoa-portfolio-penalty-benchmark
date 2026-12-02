@@ -190,9 +190,9 @@ the record already held.
 | the account-level cost control as documented, the deployment that metered nothing (Section 5.2) | 400 | $1.50 |
 | the same control with its import fixed, the five repetitions of Table 9 of the main text | 671 | $2.52 |
 | the IonQ spending-limit probe: limit created, device never online (Section 5.2) | 0 | $0.00 |
-| **this paper** | **1,249** | **$4.69** |
+| this paper | 1,249 | $4.69 |
 | the numerical study [1]: SV1 and IonQ arms, 2026-08 to 2026-09 | — | $37.90 |
-| **the project on Amazon Braket, to date** | — | **$42.59** |
+| the project on Amazon Braket, to date | — | $42.59 |
 
 ## 7. Where each misconfiguration stops, as a figure
 

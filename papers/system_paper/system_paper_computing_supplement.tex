@@ -186,7 +186,7 @@ A record bound to its inputs (P1) has a use the three evaluations do not measure
 \setlength{\tabcolsep}{3pt}
 \setlength\LTleft{\fill}
 \setlength\LTright{\fill}
-\begin{xltabular}{\textwidth}{Yll}
+\begin{xltabular}{\textwidth}{Yrr}
 \caption{Cloud tasks paid for, by what they were paid for. Each cost is the row's task count at SV1's \$0.00375 per task---the three-second minimum---rounded to the cent, and \textit{this paper}'s total is the sum of those rounded figures; the rounded sum of 1,249 tasks is \$4.68. The last two rows are the provider's billing console and are not derived from a count.}\label{tab:3} \\
 \toprule
 \textbf{What} & \textbf{Tasks} & \textbf{Cost} \\
@@ -204,9 +204,9 @@ the sampling-fallback observation on SV1 (Section S11.2) & 178 & \$0.67 \\*
 the account-level cost control as documented, the deployment that metered nothing (Section S11.2) & 400 & \$1.50 \\*
 the same control with its import fixed, the five repetitions of Table 5 of the main text & 671 & \$2.52 \\*
 the IonQ spending-limit probe: limit created, device never online (Section S11.2) & 0 & \$0.00 \\*
-\textbf{this paper} & \textbf{1,249} & \textbf{\$4.69} \\*
+this paper & 1,249 & \$4.69 \\*
 the numerical study \cite{ref1}: SV1 and IonQ arms, 2026-08 to 2026-09 & --- & \$37.90 \\*
-\textbf{the project on Amazon Braket, to date} & --- & \textbf{\$42.59} \\
+the project on Amazon Braket, to date & --- & \$42.59 \\
 \end{xltabular}
 \endgroup
 
@@ -437,7 +437,7 @@ The declarative control detects 81 of the 300, and \textbf{24 of the 26 that mov
 \setlength{\tabcolsep}{3pt}
 \setlength\LTleft{\fill}
 \setlength\LTright{\fill}
-\begin{xltabular}{\textwidth}{Ylllll}
+\begin{xltabular}{\textwidth}{Yrrrrr}
 \caption{300 random mutations by operator, final pass. ``Declarative'' is the control of Section S10.1 on the same mutations; ``Moved'' counts the mutations that changed a headline number and ``Missed'' those of them the relations did not catch. The last row is the held-out draw. Run as a Pandera schema instead of being written out, the control detects the same number for every operator of both draws: 81 in the main draw and 86 in the held-out one.}\label{tab:6} \\
 \toprule
 \textbf{Operator} & \textbf{n} & \textbf{Detected} & \textbf{Declarative} & \textbf{Moved} & \textbf{Missed} \\
@@ -461,8 +461,8 @@ artifact element perturbed & 52 & 32 & 0 & 0 & 0 \\*
 two artifacts exchanged & 15 & 15 & 0 & 0 & 0 \\*
 derived statistic perturbed & 24 & 24 & 0 & 0 & 0 \\*
 column dropped & 27 & 25 & 12 & 1 & 0 \\*
-\textbf{all} & \textbf{300} & \textbf{236 (79\%)} & \textbf{81} & \textbf{26} & \textbf{1} \\*
-\textbf{all, held-out draw (seed 7, relations frozen)} & \textbf{300} & \textbf{245 (82\%)} & \textbf{86} & \textbf{26} & \textbf{0} \\
+all & 300 & 236 (79\%) & 81 & 26 & 1 \\*
+all, held-out draw (seed 7, relations frozen) & 300 & 245 (82\%) & 86 & 26 & 0 \\
 \end{xltabular}
 \endgroup
 

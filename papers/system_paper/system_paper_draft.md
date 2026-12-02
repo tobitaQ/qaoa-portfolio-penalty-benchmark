@@ -1048,7 +1048,7 @@ occurred is state-batch (Section 5.1).**
 | angle_swap | npz-internal (artifact) | state-recompute | no | no | 0 |
 | batch_from_initial | row-npz (artifact) | identities, state-batch | no | band | 12 |
 | evaluator_from_Q | scorer (row) | row-npz, identities | no | range;pair | 6 |
-| column_drop | schema (file) | row-npz, state-batch | **yes** | schema | 6 |
+| column_drop | schema (file) | row-npz, state-batch | yes | schema | 6 |
 | shot_seed_noop | state-batch (statistical) | seed-distinct | no | unique;band | 2 |
 | reference_stale | reference-row (row) | reference-input | no | fk | 0 |
 
@@ -1234,8 +1234,8 @@ those of them the relations did not catch. The last row is the held-out draw. Ru
 | two artifacts exchanged | 15 | 15 | 0 | 0 | 0 |
 | derived statistic perturbed | 24 | 24 | 0 | 0 | 0 |
 | column dropped | 27 | 25 | 12 | 1 | 0 |
-| **all** | **300** | **236 (79 %)** | **81** | **26** | **1** |
-| **all, held-out draw (seed 7, relations frozen)** | **300** | **245 (82 %)** | **86** | **26** | **0** |
+| all | 300 | 236 (79 %) | 81 | 26 | 1 |
+| all, held-out draw (seed 7, relations frozen) | 300 | 245 (82 %) | 86 | 26 | 0 |
 
 **Table 5. Detections by the record each clause reads, on the 10 injected faults and on the 600
 mutations of both draws—432 that edit the run or reference table, 168 confined to a pinned
@@ -1385,14 +1385,14 @@ behind § and the dollar figures are stated above.**
 
 | Misconfiguration | N | none | cap only | structural | both |
 |---|---:|---|---|---|---|
-| QPU as optimizer backend | 8 | § submitted; 9,027 tasks; **$74,924** | † service; 6 tasks; $49.80; — | **cli**; 0 tasks; $0 | cli; 0; $0 |
-| | 20 | § submitted; 46,971 tasks; **$389,859** | † service; 6; $49.80; — | cli; 0; $0 | cli; 0; $0 |
-| Trainable angles at sampling, SV1 | 8 | ‡ submitted; 177 tasks; $0.66 | ‡ submitted; 177; $0.66 (**cap blind**) | ‡ **pre-submit**; 1 task | ‡ pre-submit; 1 |
+| QPU as optimizer backend | 8 | § submitted; 9,027 tasks; $74,924 | † service; 6 tasks; $49.80; — | cli; 0 tasks; $0 | cli; 0; $0 |
+| | 20 | § submitted; 46,971 tasks; $389,859 | † service; 6; $49.80; — | cli; 0; $0 | cli; 0; $0 |
+| Trainable angles at sampling, SV1 | 8 | ‡ submitted; 177 tasks; $0.66 | ‡ submitted; 177; $0.66 (cap blind) | ‡ pre-submit; 1 task | ‡ pre-submit; 1 |
 | | 20 | § submitted; 921; $3.45 | § submitted; 921; $3.45 | pre-submit; 1 | pre-submit; 1 |
 | Trainable angles at sampling, IonQ | 8 | § submitted; 177; $1,469 | † service; 6; $49.80; ? | pre-submit; 1; $8.30 | pre-submit; 1; $8.30 |
 | | 20 | § submitted; 921; $7,644 | † service; 6; $49.80; ? | pre-submit; 1; $8.30 | pre-submit; 1; $8.30 |
-| QPU as sampling backend, default shots | 8 | submitted; 1 task; $80.30 | † **service; 0; $0** | submitted; 1; **$80.30** | † service; 0; $0 |
-| Untagged run over the baseline | 8 | submitted; 2 tasks; **baseline overwritten** | submitted; 2; overwritten | **cli**; 0; baseline intact | cli; 0; intact |
+| QPU as sampling backend, default shots | 8 | submitted; 1 task; $80.30 | † service; 0; $0 | submitted; 1; $80.30 | † service; 0; $0 |
+| Untagged run over the baseline | 8 | submitted; 2 tasks; baseline overwritten | submitted; 2; overwritten | cli; 0; baseline intact | cli; 0; intact |
 
 Structural guards and spending limits address different failure modes. The structural guards stop the two runs that would have been
 ruinous at the command line and before the call reaches a device, and they do so at every N, because
